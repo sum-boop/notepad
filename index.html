@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>Cloud Scratchpad</title>
+<meta name="color-scheme" content="light dark">
+<title>SyncPad by Sumit</title>
 <script>
   // Show any script crash on screen, including a typo in the settings below
   addEventListener("error", e => {
@@ -24,46 +24,115 @@
   // ============================
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono&display=swap">
+<script>
+  // Your saved choice, otherwise follow the phone or PC setting
+  let savedTheme = null;
+  try { savedTheme = localStorage.getItem("scratchpad-theme"); } catch {}
+  document.documentElement.dataset.theme =
+    savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+</script>
 <style>
+  :root { color-scheme: light; --bg: #ffffff; --bar: #f0f4f9; --head: #f8f9fa; --grid: #e2e3e3; --line: #c7c9cc;
+          --text: #1f1f1f; --muted: #5f6368; --accent: #188038; --on-accent: #ffffff; --tab: #e6f4ea; --bad: #c5221f; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #000000; --bar: #1e1f20; --head: #131314; --grid: #2d2f31;
+          --line: #444746; --text: #e8eaed; --muted: #9aa0a6; --accent: #81c995; --on-accent: #000000;
+          --tab: #17301f; --bad: #f28b82; }
+
   * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 10px;
-         padding: 12px; max-width: 1000px; margin-inline: auto; background: #0d1117; color: #e6edf3;
-         font-family: system-ui, sans-serif; }
-  .row { display: flex; gap: 8px; }
-  button { flex: 1; min-height: 48px; border: 1px solid #30363d; border-radius: 10px; background: #161b22;
-           color: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
-  button.active { background: #1f6feb; border-color: #1f6feb; }
-  #copy { flex: none; width: 100%; background: #238636; border-color: #238636; font-size: 17px; }
-  #clear { color: #ff7b72; }
-  textarea { flex: 1; min-height: 120px; width: 100%; resize: none; padding: 12px; border-radius: 10px;
-             border: 1px solid #30363d; background: #010409; color: inherit; line-height: 1.5; tab-size: 4;
-             font: 16px/1.5 ui-monospace, Menlo, Consolas, monospace; font-variant-ligatures: none; }
-  textarea:focus { outline: 2px solid #1f6feb; }
-  .meta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #8b949e; }
-  #status { text-align: right; overflow-wrap: anywhere; }
-  #status.ok { color: #3fb950; }
-  #status.err { color: #ff7b72; }
-  #error { padding: 10px 12px; border: 1px solid #ff7b72; border-radius: 10px; background: #2d1214;
-           color: #ffa198; font-size: 14px; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+         padding-bottom: env(safe-area-inset-bottom); background: var(--bg); color: var(--text);
+         font-family: Roboto, Arial, system-ui, sans-serif; }
+  button { border: 0; background: transparent; color: var(--text); font: 500 14px Roboto, Arial, system-ui, sans-serif;
+           cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 8px 10px 12px; }
+  .avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+            background: var(--accent); color: var(--on-accent); font-size: 22px; font-weight: 700; }
+  .title { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+  .owner { margin: 0; font-size: 14px; font-weight: 500; color: var(--accent); }
+  #status { display: block; min-height: 16px; font-size: 12px; color: var(--muted); }
+  #status.ok { color: var(--accent); }
+  #status.err { color: var(--bad); }
+  #theme { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; }
+
+  .toolbar { display: flex; gap: 4px; margin: 0 8px 8px; padding: 4px; border-radius: 28px; background: var(--bar); }
+  .toolbar button { flex: 1; min-height: 46px; border-radius: 23px; }
+  .toolbar #copy { flex: 1.6; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .toolbar #clear { color: var(--bad); }
+
+  #error { padding: 8px 14px; border-block: 1px solid var(--bad); color: var(--bad); font-size: 13px;
+           overflow-wrap: anywhere; max-height: 25vh; overflow: auto; }
   #error[hidden] { display: none; }
+
+  /* the sheet: column header, row numbers, ruled cells */
+  main { flex: 1; min-height: 140px; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  .column { height: 26px; flex: none; padding-left: 44px; text-align: center; font-size: 12px; line-height: 25px;
+            color: var(--muted); background: var(--head); border-bottom: 1px solid var(--line); }
+  .cells { flex: 1; min-height: 0; display: flex; }
+  .cells:focus-within { box-shadow: 0 0 0 2px var(--accent) inset; }
+  #rows, textarea { margin: 0; font: 16px/28px "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+                    background-image: linear-gradient(var(--grid) 1px, transparent 1px);
+                    background-size: 100% 28px; background-position: 0 27px; }
+  #rows { width: 44px; flex: none; overflow: hidden; text-align: center; font-size: 12px; color: var(--muted);
+          background-color: var(--head); border-right: 1px solid var(--line); user-select: none; }
+  textarea { flex: 1; min-width: 0; resize: none; padding: 0 8px; border: 0; outline: 0; border-radius: 0;
+             background-color: transparent; background-attachment: local; color: var(--text);
+             caret-color: var(--accent); white-space: pre; overflow: auto; tab-size: 4; font-variant-ligatures: none; }
+  textarea::placeholder { color: var(--muted); }
+
+  footer { flex: none; border-top: 1px solid var(--line); background: var(--head); }
+  #count { display: block; padding: 4px 12px; text-align: right; font-size: 12px; color: var(--muted); }
+  #tabs { display: flex; border-top: 1px solid var(--grid); }
+  #tabs button { flex: 1; min-height: 48px; border-bottom: 3px solid transparent; color: var(--muted); }
+  #tabs button.active { background: var(--tab); color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+  #tabs button.unsaved::after { content: " *"; }
+
+  @media (min-width: 640px) {
+    .toolbar button, .toolbar #copy { flex: 0 0 120px; }
+    #tabs button { flex: 0 0 140px; }
+    footer { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
+    #tabs { border-top: 0; }
+  }
+  @media (hover: hover) { button:hover { filter: brightness(0.94); } :root[data-theme="dark"] button:hover { filter: brightness(1.2); } }
 </style>
 </head>
 <body>
-  <nav class="row" id="tabs">
-    <button data-slot="Script">Script</button>
-    <button data-slot="Formula">Formula</button>
-    <button data-slot="Notes">Notes</button>
-  </nav>
-  <div class="meta"><span id="count"></span><span id="status" role="status"></span></div>
-  <div id="error" role="alert" hidden></div>
-  <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-            placeholder="Paste here..."></textarea>
-  <button id="copy">Copy All</button>
-  <div class="row">
-    <button id="save">Save / Sync</button>
-    <button id="pull">Refresh / Pull</button>
+  <header>
+    <div class="avatar" aria-hidden="true">S</div>
+    <div class="title">
+      <h1>SyncPad</h1>
+      <p class="owner">by Sumit</p>
+      <span id="status" role="status"></span>
+    </div>
+    <button id="theme"></button>
+  </header>
+  <div class="toolbar">
+    <button id="copy">Copy all</button>
+    <button id="save">Save</button>
+    <button id="pull">Refresh</button>
     <button id="clear">Clear</button>
   </div>
+  <div id="error" role="alert" hidden></div>
+  <main>
+    <div class="column" aria-hidden="true">A</div>
+    <div class="cells">
+      <pre id="rows" aria-hidden="true"></pre>
+      <textarea id="editor" wrap="off" aria-label="Slot text" spellcheck="false" autocomplete="off"
+                autocorrect="off" autocapitalize="off"></textarea>
+    </div>
+  </main>
+  <footer>
+    <span id="count"></span>
+    <nav id="tabs" aria-label="Slots">
+      <button data-slot="Script">Script</button>
+      <button data-slot="Formula">Formula</button>
+      <button data-slot="Notes">Notes</button>
+    </nav>
+  </footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -110,6 +179,7 @@ let active = "Script";
 
 function setStatus(slot, msg, type = "") {
   slots[slot].status = [msg, type];
+  tabs.forEach(b => b.classList.toggle("unsaved", slots[b.dataset.slot].dirty));
   if (slot !== active) return;
   const failed = type === "err";
   $("status").textContent = failed ? "Error" : msg;
@@ -117,13 +187,43 @@ function setStatus(slot, msg, type = "") {
   showError(failed ? `${slot}: ${msg}` : "");
 }
 
+// Row numbers always run past the text so the sheet never looks cut off
+function updateRows() {
+  const total = Math.max(editor.value.split("\n").length + 30, 60);
+  $("rows").textContent = Array.from({ length: total }, (_, i) => i + 1).join("\n");
+  $("rows").scrollTop = editor.scrollTop;
+}
+editor.addEventListener("scroll", () => $("rows").scrollTop = editor.scrollTop);
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#000000" : "#ffffff";
+  $("theme").textContent = theme === "dark" ? "Light mode" : "Dark mode";
+}
+$("theme").onclick = () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem("scratchpad-theme", next); } catch {}
+  applyTheme(next);
+};
+applyTheme(document.documentElement.dataset.theme);
+
 function updateCount() {
+  updateRows();
   const t = editor.value;
-  $("count").textContent = `${t ? t.split("\n").length : 0} lines · ${[...t].length} chars`;
+  const lines = t ? t.split("\n").length : 0, chars = [...t].length;
+  $("count").textContent = `${lines} ${lines === 1 ? "line" : "lines"}, ${chars} ${chars === 1 ? "character" : "characters"}`;
 }
 
+const hints = {
+  Script: "Paste a script here. It saves by itself.",
+  Formula: "Paste a formula here. It saves by itself.",
+  Notes: "Write a note here. It saves by itself."
+};
+
 function show() {
+  editor.placeholder = hints[active];
   editor.value = slots[active].text;
+  editor.scrollTop = editor.scrollLeft = 0;
   updateCount();
   setStatus(active, ...slots[active].status);
 }
@@ -161,9 +261,9 @@ async function pull(slot, force = false) {
   const s = slots[slot];
   await s.queue;
   if (!db) return setStatus(slot, "Error: " + setupError, "err");
-  if (s.dirty && !force) return setStatus(slot, "Unsaved on this device: tap Save or Pull", "err");
+  if (s.dirty && !force) return setStatus(slot, "Unsaved on this device: tap Save or Refresh", "err");
   const version = s.version;
-  setStatus(slot, "Pulling...");
+  setStatus(slot, "Loading...");
   try {
     const { data, error } = await db.from("scratchpad")
       .select("content, updated_at").eq("slot_name", slot).abortSignal(timeout()).maybeSingle();
@@ -222,10 +322,10 @@ $("copy").onclick = async () => {
     await navigator.clipboard.writeText(editor.value);
     $("copy").textContent = "Copied!";
   } catch {
-    $("copy").textContent = "Copy failed: select the text manually";
+    $("copy").textContent = "Copy failed";
   }
   clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => $("copy").textContent = "Copy All", 1500);
+  copyTimer = setTimeout(() => $("copy").textContent = "Copy all", 1500);
 };
 
 // Ctrl+S / Cmd+S saves
