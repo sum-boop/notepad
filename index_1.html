@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Cloud Scratchpad</title>
+<script>
+  // ===== PASTE YOUR SUPABASE DETAILS HERE =====
+  const SUPABASE_URL = "YOUR_SUPABASE_URL";           // https://xxxx.supabase.co
+  const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY"; // anon / publishable key only
+  // ============================================
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 10px;
+         padding: 12px; max-width: 1000px; margin-inline: auto; background: #0d1117; color: #e6edf3;
+         font-family: system-ui, sans-serif; }
+  .row { display: flex; gap: 8px; }
+  button { flex: 1; min-height: 48px; border: 1px solid #30363d; border-radius: 10px; background: #161b22;
+           color: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+  button.active { background: #1f6feb; border-color: #1f6feb; }
+  #copy { flex: none; width: 100%; background: #238636; border-color: #238636; font-size: 17px; }
+  #clear { color: #ff7b72; }
+  textarea { flex: 1; min-height: 120px; width: 100%; resize: none; padding: 12px; border-radius: 10px;
+             border: 1px solid #30363d; background: #010409; color: inherit; line-height: 1.5; tab-size: 4;
+             font: 16px/1.5 ui-monospace, Menlo, Consolas, monospace; font-variant-ligatures: none; }
+  textarea:focus { outline: 2px solid #1f6feb; }
+  .meta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #8b949e; }
+  #status { text-align: right; overflow-wrap: anywhere; }
+  #status.ok { color: #3fb950; }
+  #status.err { color: #ff7b72; }
+</style>
+</head>
+<body>
+  <nav class="row" id="tabs">
+    <button data-slot="Script">Script</button>
+    <button data-slot="Formula">Formula</button>
+    <button data-slot="Notes">Notes</button>
+  </nav>
+  <div class="meta"><span id="count"></span><span id="status" role="status"></span></div>
+  <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+            placeholder="Paste here..."></textarea>
+  <button id="copy">Copy All</button>
+  <div class="row">
+    <button id="save">Save / Sync</button>
+    <button id="pull">Refresh / Pull</button>
+    <button id="clear">Clear</button>
+  </div>
+
+<script>
+const $ = id => document.getElementById(id);
+const editor = $("editor");
+const tabs = [...document.querySelectorAll("[data-slot]")];
+const configured = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
+let db = null, setupError = "Add SUPABASE_URL and SUPABASE_ANON_KEY in index.html";
+if (configured) {
+  try { db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
+  catch (e) { setupError = e.message; }
+}
+
+// Unsaved text is also kept on this device, so a closed tab or lost network doesn't lose it.
+const draftKey = s => "scratchpad-draft-" + s;
+function readDraft(s) { try { return localStorage.getItem(draftKey(s)); } catch { return null; } }
+function writeDraft(s, v) {
+  try { v === null ? localStorage.removeItem(draftKey(s)) : localStorage.setItem(draftKey(s), v); } catch {}
+}
+
+const slots = {};
+for (const { dataset: { slot } } of tabs) {
+  const draft = readDraft(slot);
+  slots[slot] = { text: draft ?? "", dirty: draft !== null, version: 0, timer: null,
+                  queue: Promise.resolve(), status: ["", ""] };
+}
+let active = "Script";
+
+function setStatus(slot, msg, type = "") {
+  slots[slot].status = [msg, type];
+  if (slot === active) { $("status").textContent = msg; $("status").className = type; }
+}
+
+function updateCount() {
+  const t = editor.value;
+  $("count").textContent = `${t ? t.split("\n").length : 0} lines · ${[...t].length} chars`;
+}
+
+function show() {
+  editor.value = slots[active].text;
+  updateCount();
+  setStatus(active, ...slots[active].status);
+}
+
+// Saves run one after another per slot, so an older save can never land after a newer one.
+function save(slot) {
+  const s = slots[slot];
+  clearTimeout(s.timer);
+  s.queue = s.queue.then(async () => {
+    if (!db) return setStatus(slot, "Error: " + setupError, "err");
+    const version = s.version;
+    setStatus(slot, "Saving...");
+    try {
+      const { error } = await db.from("scratchpad")
+        .upsert({ slot_name: slot, content: s.text }, { onConflict: "slot_name" });
+      if (error) throw error;
+      if (version === s.version) {
+        s.dirty = false;
+        writeDraft(slot, null);
+        setStatus(slot, "Synced", "ok");
+      }
+    } catch (e) {
+      setStatus(slot, "Error: " + e.message, "err");
+    }
+  });
+}
+
+// force = true only when you tap Refresh / Pull and agree to discard unsaved text.
+async function pull(slot, force = false) {
+  const s = slots[slot];
+  await s.queue;
+  if (!db) return setStatus(slot, "Error: " + setupError, "err");
+  if (s.dirty && !force) return setStatus(slot, "Unsaved on this device: tap Save or Pull", "err");
+  const version = s.version;
+  setStatus(slot, "Pulling...");
+  try {
+    const { data, error } = await db.from("scratchpad")
+      .select("content").eq("slot_name", slot).maybeSingle();
+    if (error) throw error;
+    if (version !== s.version) return; // you typed while it was loading, so keep your text
+    clearTimeout(s.timer);
+    s.text = data?.content ?? "";
+    s.dirty = false;
+    writeDraft(slot, null);
+    if (slot === active && editor.value !== s.text) { editor.value = s.text; updateCount(); }
+    setStatus(slot, "Synced", "ok");
+  } catch (e) {
+    setStatus(slot, "Error: " + e.message, "err");
+  }
+}
+
+function edited() {
+  const slot = active, s = slots[slot];
+  s.text = editor.value;
+  s.dirty = true;
+  s.version++;
+  writeDraft(slot, s.text);
+  updateCount();
+  setStatus(slot, "Unsaved changes...");
+  clearTimeout(s.timer);
+  s.timer = setTimeout(() => save(slot), 800);
+}
+
+function select(slot) {
+  if (slot !== active && slots[active].dirty) save(active);
+  active = slot;
+  tabs.forEach(b => b.classList.toggle("active", b.dataset.slot === slot));
+  show();
+  pull(slot);
+}
+
+editor.addEventListener("input", edited);
+tabs.forEach(b => b.onclick = () => select(b.dataset.slot));
+$("save").onclick = () => save(active);
+$("pull").onclick = () => {
+  const dirty = slots[active].dirty;
+  if (dirty && !confirm("Discard unsaved text and load the cloud copy?")) return;
+  clearTimeout(slots[active].timer);
+  pull(active, dirty);
+};
+$("clear").onclick = () => {
+  if (!editor.value || !confirm(`Clear the ${active} slot on all devices?`)) return;
+  editor.value = "";
+  edited();
+  save(active);
+};
+
+let copyTimer;
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(editor.value);
+    $("copy").textContent = "Copied!";
+  } catch {
+    $("copy").textContent = "Copy failed: select the text manually";
+  }
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => $("copy").textContent = "Copy All", 1500);
+};
+
+// Ctrl+S / Cmd+S saves
+addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(active); }
+});
+// Save when leaving the app, pull fresh text when coming back
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { if (slots[active].dirty && slots[active].timer) save(active); }
+  else pull(active);
+});
+
+select(active);
+</script>
+</body>
+</html>
