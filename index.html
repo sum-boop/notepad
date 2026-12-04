@@ -24,45 +24,105 @@
   // ============================
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta name="theme-color" content="#1a1d36">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400&display=swap">
 <style>
+  :root {
+    --desk: #1a1d36; --sheet: #252a4b; --line: #383e68; --text: #eef0ff; --muted: #a9aed3;
+    --ink: #8fb9ff; --bad: #ff9ba4; --good: #86e3b5;
+    --ui: "Bricolage Grotesque", system-ui, sans-serif;
+  }
+  /* each slot has its own colour, so you can tell at a glance where you are */
+  body[data-active="Formula"] { --ink: #7fe3c4; }
+  body[data-active="Notes"] { --ink: #ffc87a; }
+
   * { box-sizing: border-box; }
-  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 10px;
-         padding: 12px; max-width: 1000px; margin-inline: auto; background: #0d1117; color: #e6edf3;
-         font-family: system-ui, sans-serif; }
-  .row { display: flex; gap: 8px; }
-  button { flex: 1; min-height: 48px; border: 1px solid #30363d; border-radius: 10px; background: #161b22;
-           color: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
-  button.active { background: #1f6feb; border-color: #1f6feb; }
-  #copy { flex: none; width: 100%; background: #238636; border-color: #238636; font-size: 17px; }
-  #clear { color: #ff7b72; }
-  textarea { flex: 1; min-height: 120px; width: 100%; resize: none; padding: 12px; border-radius: 10px;
-             border: 1px solid #30363d; background: #010409; color: inherit; line-height: 1.5; tab-size: 4;
-             font: 16px/1.5 ui-monospace, Menlo, Consolas, monospace; font-variant-ligatures: none; }
-  textarea:focus { outline: 2px solid #1f6feb; }
-  .meta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: #8b949e; }
-  #status { text-align: right; overflow-wrap: anywhere; }
-  #status.ok { color: #3fb950; }
-  #status.err { color: #ff7b72; }
-  #error { padding: 10px 12px; border: 1px solid #ff7b72; border-radius: 10px; background: #2d1214;
-           color: #ffa198; font-size: 14px; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+         padding: 16px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+                  max(16px, env(safe-area-inset-left));
+         max-width: 960px; margin-inline: auto; background: var(--desk); color: var(--text);
+         font-family: var(--ui); }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  #status { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; color: var(--muted);
+            text-align: right; }
+  #status:not(:empty)::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%;
+                                background: currentColor; }
+  #status.ok { color: var(--good); }
+  #status.err { color: var(--bad); }
+
+  #error { margin-bottom: 12px; padding: 10px 14px; border-radius: 12px; background: #4a2539; color: #ffd5d9;
+           font-size: 14px; overflow-wrap: anywhere; max-height: 25vh; overflow: auto; }
   #error[hidden] { display: none; }
+
+  button { min-height: 52px; border: 0; font: 500 16px var(--ui); color: var(--text); cursor: pointer;
+           touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid var(--text); outline-offset: -5px; }
+
+  /* folder tabs: the open one joins the sheet below it */
+  #tabs { display: flex; gap: 4px; }
+  #tabs button { position: relative; flex: 1; min-height: 48px; border-radius: 14px 14px 0 0;
+                 background: #20243f; color: var(--muted); border-top: 3px solid transparent; }
+  #tabs button.active { background: var(--sheet); color: var(--text); font-weight: 700; border-top-color: var(--ink); }
+  #tabs button.unsaved::after { content: ""; position: absolute; top: 9px; right: 10px; width: 7px; height: 7px;
+                                border-radius: 50%; background: #ffc87a; }
+
+  main { flex: 1; min-height: 160px; display: flex; flex-direction: column; background: var(--sheet);
+         border-radius: 0 0 18px 18px; overflow: hidden; }
+  textarea { flex: 1; min-height: 0; width: 100%; resize: none; padding: 18px; border: 0; background: transparent;
+             color: var(--text); caret-color: var(--ink); tab-size: 4; font-variant-ligatures: none;
+             font: 16px/1.65 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+  textarea::placeholder { color: #8a90bb; }
+  textarea::selection { background: var(--ink); color: var(--desk); }
+  textarea:focus { outline: 0; }
+  main:focus-within { box-shadow: inset 0 0 0 2px var(--ink); }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px 0 18px;
+          border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  #clear { min-height: 48px; padding: 0 14px; background: transparent; color: var(--bad); font-size: 14px; }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .actions button { border-radius: 14px; background: var(--sheet); }
+  .actions button:active { transform: translateY(1px); }
+  #copy { grid-column: 1 / -1; min-height: 58px; background: var(--ink); color: var(--desk);
+          font-size: 18px; font-weight: 700; }
+
+  @media (min-width: 640px) {
+    body { padding-block: 28px; }
+    #tabs button { flex: 0 0 150px; }
+    main { border-radius: 0 18px 18px 18px; }
+    .actions { grid-template-columns: 2fr 1fr 1fr; }
+    #copy { grid-column: auto; min-height: 52px; }
+  }
+  @media (hover: hover) { button:not(.active):hover { filter: brightness(1.12); } }
+  @media (prefers-reduced-motion: no-preference) {
+    button, main { transition: background-color .18s, border-color .18s, box-shadow .18s; }
+  }
 </style>
 </head>
-<body>
-  <nav class="row" id="tabs">
+<body data-active="Script">
+  <header>
+    <h1>Scratchpad</h1>
+    <span id="status" role="status"></span>
+  </header>
+  <div id="error" role="alert" hidden></div>
+  <nav id="tabs" aria-label="Slots">
     <button data-slot="Script">Script</button>
     <button data-slot="Formula">Formula</button>
     <button data-slot="Notes">Notes</button>
   </nav>
-  <div class="meta"><span id="count"></span><span id="status" role="status"></span></div>
-  <div id="error" role="alert" hidden></div>
-  <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
-            placeholder="Paste here..."></textarea>
-  <button id="copy">Copy All</button>
-  <div class="row">
-    <button id="save">Save / Sync</button>
-    <button id="pull">Refresh / Pull</button>
-    <button id="clear">Clear</button>
+  <main>
+    <textarea id="editor" aria-label="Slot text" spellcheck="false" autocomplete="off" autocorrect="off"
+              autocapitalize="off"></textarea>
+    <div class="foot"><span id="count"></span><button id="clear">Clear</button></div>
+  </main>
+  <div class="actions">
+    <button id="copy">Copy all</button>
+    <button id="save">Save</button>
+    <button id="pull">Refresh</button>
   </div>
 
 <script>
@@ -110,6 +170,7 @@ let active = "Script";
 
 function setStatus(slot, msg, type = "") {
   slots[slot].status = [msg, type];
+  tabs.forEach(b => b.classList.toggle("unsaved", slots[b.dataset.slot].dirty));
   if (slot !== active) return;
   const failed = type === "err";
   $("status").textContent = failed ? "Error" : msg;
@@ -119,10 +180,19 @@ function setStatus(slot, msg, type = "") {
 
 function updateCount() {
   const t = editor.value;
-  $("count").textContent = `${t ? t.split("\n").length : 0} lines · ${[...t].length} chars`;
+  const lines = t ? t.split("\n").length : 0, chars = [...t].length;
+  $("count").textContent = `${lines} ${lines === 1 ? "line" : "lines"}, ${chars} ${chars === 1 ? "character" : "characters"}`;
 }
 
+const hints = {
+  Script: "Paste a script here. It saves by itself.",
+  Formula: "Paste a formula here. It saves by itself.",
+  Notes: "Write a note here. It saves by itself."
+};
+
 function show() {
+  document.body.dataset.active = active;
+  editor.placeholder = hints[active];
   editor.value = slots[active].text;
   updateCount();
   setStatus(active, ...slots[active].status);
@@ -161,9 +231,9 @@ async function pull(slot, force = false) {
   const s = slots[slot];
   await s.queue;
   if (!db) return setStatus(slot, "Error: " + setupError, "err");
-  if (s.dirty && !force) return setStatus(slot, "Unsaved on this device: tap Save or Pull", "err");
+  if (s.dirty && !force) return setStatus(slot, "Unsaved on this device: tap Save or Refresh", "err");
   const version = s.version;
-  setStatus(slot, "Pulling...");
+  setStatus(slot, "Loading...");
   try {
     const { data, error } = await db.from("scratchpad")
       .select("content, updated_at").eq("slot_name", slot).abortSignal(timeout()).maybeSingle();
@@ -225,7 +295,7 @@ $("copy").onclick = async () => {
     $("copy").textContent = "Copy failed: select the text manually";
   }
   clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => $("copy").textContent = "Copy All", 1500);
+  copyTimer = setTimeout(() => $("copy").textContent = "Copy all", 1500);
 };
 
 // Ctrl+S / Cmd+S saves
