@@ -6,11 +6,22 @@
 <meta name="color-scheme" content="dark">
 <title>Cloud Scratchpad</title>
 <script>
-  // ===== PASTE YOUR SUPABASE DETAILS HERE =====
-  const SUPABASE_URL = "https://kcqcbeltqkaungbouzsn.supabase.co
-";           // https://xxxx.supabase.co
-  const SUPABASE_ANON_KEY = "Sb_publishable_tTrZQb4rX9cCcwpLfnfaxg_f1wvVSTZ"; // anon / publishable key only
-  // ============================================
+  // Show any script crash on screen, including a typo in the settings below
+  addEventListener("error", e => {
+    const show = () => {
+      const box = document.createElement("div");
+      box.textContent = "App error: " + e.message + " (line " + e.lineno + ")";
+      box.style.cssText = "padding:10px;border:1px solid #ff7b72;color:#ffa198";
+      document.body.prepend(box);
+    };
+    document.body ? show() : addEventListener("DOMContentLoaded", show);
+  });
+</script>
+<script>
+  // ===== SUPABASE DETAILS =====
+  const SUPABASE_URL = "https://kcqcbeltqkaungbouzsn.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_tTrZQb4rX9cCcwpLfnfaxg_f1wvVSTZ"; // publishable key only
+  // ============================
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -32,6 +43,9 @@
   #status { text-align: right; overflow-wrap: anywhere; }
   #status.ok { color: #3fb950; }
   #status.err { color: #ff7b72; }
+  #error { padding: 10px 12px; border: 1px solid #ff7b72; border-radius: 10px; background: #2d1214;
+           color: #ffa198; font-size: 14px; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
+  #error[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -41,6 +55,7 @@
     <button data-slot="Notes">Notes</button>
   </nav>
   <div class="meta"><span id="count"></span><span id="status" role="status"></span></div>
+  <div id="error" role="alert" hidden></div>
   <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
             placeholder="Paste here..."></textarea>
   <button id="copy">Copy All</button>
@@ -54,11 +69,28 @@
 const $ = id => document.getElementById(id);
 const editor = $("editor");
 const tabs = [...document.querySelectorAll("[data-slot]")];
-const configured = !SUPABASE_URL.startsWith("YOUR_") && !SUPABASE_ANON_KEY.startsWith("YOUR_");
-let db = null, setupError = "Add SUPABASE_URL and SUPABASE_ANON_KEY in index.html";
-if (configured) {
-  try { db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); }
-  catch (e) { setupError = e.message; }
+function showError(msg) {
+  $("error").textContent = msg;
+  $("error").hidden = !msg;
+}
+
+// Turns any failure into one readable line with the code and a hint.
+function describe(e) {
+  const text = [e.message, e.code && "code " + e.code, e.hint].filter(Boolean).join(" | ");
+  return text || "Unknown error";
+}
+
+let db = null, setupError = "";
+try {
+  if (!window.supabase) throw new Error("Supabase library did not load (network or ad blocker?)");
+  db = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim());
+} catch (e) { setupError = e.message; }
+
+// Stop a hung request after 15 seconds so it can't block later saves and pulls.
+function timeout() {
+  const c = new AbortController();
+  setTimeout(() => c.abort(), 15000);
+  return c.signal;
 }
 
 // Unsaved text is also kept on this device, so a closed tab or lost network doesn't lose it.
@@ -78,7 +110,11 @@ let active = "Script";
 
 function setStatus(slot, msg, type = "") {
   slots[slot].status = [msg, type];
-  if (slot === active) { $("status").textContent = msg; $("status").className = type; }
+  if (slot !== active) return;
+  const failed = type === "err";
+  $("status").textContent = failed ? "Error" : msg;
+  $("status").className = type;
+  showError(failed ? `${slot}: ${msg}` : "");
 }
 
 function updateCount() {
@@ -92,6 +128,8 @@ function show() {
   setStatus(active, ...slots[active].status);
 }
 
+const clock = t => new Date(t).toLocaleTimeString();
+
 // Saves run one after another per slot, so an older save can never land after a newer one.
 function save(slot) {
   const s = slots[slot];
@@ -101,16 +139,19 @@ function save(slot) {
     const version = s.version;
     setStatus(slot, "Saving...");
     try {
-      const { error } = await db.from("scratchpad")
-        .upsert({ slot_name: slot, content: s.text }, { onConflict: "slot_name" });
+      const sent = s.text;
+      const { data, error } = await db.from("scratchpad")
+        .upsert({ slot_name: slot, content: sent }, { onConflict: "slot_name" })
+        .select("content, updated_at").abortSignal(timeout()).single();
       if (error) throw error;
+      if (data.content !== sent) throw new Error("Cloud copy does not match what was sent");
       if (version === s.version) {
         s.dirty = false;
         writeDraft(slot, null);
-        setStatus(slot, "Synced", "ok");
+        setStatus(slot, "Saved " + clock(data.updated_at), "ok");
       }
     } catch (e) {
-      setStatus(slot, "Error: " + e.message, "err");
+      setStatus(slot, "Save failed: " + describe(e), "err");
     }
   });
 }
@@ -125,17 +166,17 @@ async function pull(slot, force = false) {
   setStatus(slot, "Pulling...");
   try {
     const { data, error } = await db.from("scratchpad")
-      .select("content").eq("slot_name", slot).maybeSingle();
+      .select("content, updated_at").eq("slot_name", slot).abortSignal(timeout()).maybeSingle();
     if (error) throw error;
-    if (version !== s.version) return; // you typed while it was loading, so keep your text
+    if (version !== s.version) return; // you typed while it was loading; auto-save takes over
     clearTimeout(s.timer);
     s.text = data?.content ?? "";
     s.dirty = false;
     writeDraft(slot, null);
     if (slot === active && editor.value !== s.text) { editor.value = s.text; updateCount(); }
-    setStatus(slot, "Synced", "ok");
+    setStatus(slot, data ? "Synced, saved " + clock(data.updated_at) : "No cloud data for this slot yet", "ok");
   } catch (e) {
-    setStatus(slot, "Error: " + e.message, "err");
+    setStatus(slot, "Load failed: " + describe(e), "err");
   }
 }
 
@@ -196,6 +237,8 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") { if (slots[active].dirty && slots[active].timer) save(active); }
   else pull(active);
 });
+// Side-by-side windows don't fire visibilitychange, so also pull when this window gets focus
+addEventListener("focus", () => pull(active));
 
 select(active);
 </script>
