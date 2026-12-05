@@ -91,7 +91,35 @@
   #tabs button.active { background: var(--tab); color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
   #tabs button.unsaved::after { content: " *"; }
 
+  [hidden] { display: none !important; }
+
+  /* media tab */
+  #media { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  #media.dragging { outline: 3px dashed var(--accent); outline-offset: -6px; }
+  .media-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; }
+  .media-bar button, #more { min-height: 46px; border-radius: 23px; background: var(--bar); }
+  .media-bar #photo { grid-column: 1 / -1; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .hint { margin: 0; padding: 0 12px 8px; font-size: 12px; color: var(--muted); }
+  #busy { width: 100%; height: 4px; accent-color: var(--accent); }
+  .scroll { flex: 1; min-height: 0; overflow: auto; padding: 8px; border-top: 1px solid var(--line); }
+  #gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  #empty { margin: 24px 8px; text-align: center; font-size: 14px; color: var(--muted); }
+  .card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--head); }
+  .preview { display: grid; place-items: center; height: 130px; background: var(--bar); color: var(--muted);
+             font-size: 22px; font-weight: 700; text-decoration: none; }
+  .preview img { width: 100%; height: 130px; object-fit: contain; }
+  .name { padding: 6px 8px 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { padding: 0 8px 4px; font-size: 11px; color: var(--muted); }
+  .card-actions { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--grid); }
+  .card-actions a, .card-actions button { display: grid; place-items: center; min-height: 42px; font-size: 13px;
+             font-weight: 500; color: var(--text); text-decoration: none; }
+  .card-actions a { grid-column: 1 / -1; color: var(--accent); border-bottom: 1px solid var(--grid); }
+  .card-actions .delete { color: var(--bad); }
+  #more { display: block; margin: 12px auto 0; padding: 0 24px; }
+
   @media (min-width: 640px) {
+    .media-bar { grid-template-columns: repeat(3, 190px); }
+    .media-bar #photo { grid-column: auto; }
     .toolbar button, .toolbar #copy { flex: 0 0 120px; }
     #tabs button { flex: 0 0 140px; }
     footer { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
@@ -110,14 +138,14 @@
     </div>
     <button id="theme"></button>
   </header>
-  <div class="toolbar">
+  <div class="toolbar" id="textbar">
     <button id="copy">Copy all</button>
     <button id="save">Save</button>
     <button id="pull">Refresh</button>
     <button id="clear">Clear</button>
   </div>
   <div id="error" role="alert" hidden></div>
-  <main>
+  <main id="sheet">
     <div class="column" aria-hidden="true">A</div>
     <div class="cells">
       <pre id="rows" aria-hidden="true"></pre>
@@ -125,12 +153,29 @@
                 autocorrect="off" autocapitalize="off"></textarea>
     </div>
   </main>
+  <section id="media" aria-label="Media" hidden>
+    <div class="media-bar">
+      <button id="photo">Upload / Take Photo</button>
+      <button id="doc">Upload PDF / Doc</button>
+      <button id="mediaRefresh">Refresh</button>
+    </div>
+    <input id="photoInput" type="file" accept="image/*" multiple hidden>
+    <input id="docInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" multiple hidden>
+    <p class="hint">Paste a screenshot with Ctrl+V, or drag files here. Up to 20 MB each.</p>
+    <progress id="busy" aria-label="Uploading" hidden></progress>
+    <div class="scroll">
+      <p id="empty" hidden></p>
+      <div id="gallery"></div>
+      <button id="more" hidden>Load more</button>
+    </div>
+  </section>
   <footer>
     <span id="count"></span>
     <nav id="tabs" aria-label="Slots">
       <button data-slot="Script">Script</button>
       <button data-slot="Formula">Formula</button>
       <button data-slot="Notes">Notes</button>
+      <button id="mediaTab">Media</button>
     </nav>
   </footer>
 
@@ -145,7 +190,7 @@ function showError(msg) {
 
 // Turns any failure into one readable line with the code and a hint.
 function describe(e) {
-  const text = [e.message, e.code && "code " + e.code, e.hint].filter(Boolean).join(" | ");
+  const text = [e.message, e.code && "code " + e.code, e.statusCode && "status " + e.statusCode, e.hint].filter(Boolean).join(" | ");
   return text || "Unknown error";
 }
 
@@ -176,11 +221,12 @@ for (const { dataset: { slot } } of tabs) {
                   queue: Promise.resolve(), status: ["", ""] };
 }
 let active = "Script";
+let mediaOpen = false;
 
 function setStatus(slot, msg, type = "") {
   slots[slot].status = [msg, type];
   tabs.forEach(b => b.classList.toggle("unsaved", slots[b.dataset.slot].dirty));
-  if (slot !== active) return;
+  if (slot !== active || mediaOpen) return;
   const failed = type === "err";
   $("status").textContent = failed ? "Error" : msg;
   $("status").className = type;
@@ -209,6 +255,7 @@ applyTheme(document.documentElement.dataset.theme);
 
 function updateCount() {
   updateRows();
+  if (mediaOpen) return;
   const t = editor.value;
   const lines = t ? t.split("\n").length : 0, chars = [...t].length;
   $("count").textContent = `${lines} ${lines === 1 ? "line" : "lines"}, ${chars} ${chars === 1 ? "character" : "characters"}`;
@@ -295,6 +342,7 @@ function edited() {
 function select(slot) {
   if (slot !== active && slots[active].dirty) save(active);
   active = slot;
+  showMedia(false);
   tabs.forEach(b => b.classList.toggle("active", b.dataset.slot === slot));
   show();
   pull(slot);
@@ -330,17 +378,274 @@ $("copy").onclick = async () => {
 
 // Ctrl+S / Cmd+S saves
 addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(active); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!mediaOpen) save(active); }
 });
 // Save when leaving the app, pull fresh text when coming back
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") { if (slots[active].dirty && slots[active].timer) save(active); }
-  else pull(active);
+  else sync();
 });
 // Side-by-side windows don't fire visibilitychange, so also pull when this window gets focus
-addEventListener("focus", () => pull(active));
+addEventListener("focus", () => sync());
 
+// ===== Media: screenshots, images and documents in Supabase Storage =====
+const BUCKET = "media";
+const MAX_BYTES = 20 * 1024 * 1024; // same limit as the bucket
+const PAGE = 60;
+const TYPES = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
+  heic: "image/heic", heif: "image/heif", pdf: "application/pdf", txt: "text/plain", csv: "text/csv",
+  doc: "application/msword", xls: "application/vnd.ms-excel", ppt: "application/vnd.ms-powerpoint",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+};
+let mediaStatus = ["", ""], mediaLimit = PAGE, listRequest = 0, uploading = 0;
+let uploadQueue = Promise.resolve(), mediaCount = "";
+const uploadFailures = []; // kept until the whole queue is done, so none get lost
+
+function setMedia(msg, type = "") {
+  mediaStatus = [msg, type];
+  if (!mediaOpen) return;
+  const failed = type === "err";
+  $("status").textContent = failed ? "Error" : msg;
+  $("status").className = type;
+  showError(failed ? msg : "");
+}
+
+function bucket() {
+  if (!db) throw new Error(setupError);
+  return db.storage.from(BUCKET);
+}
+
+// Storage calls resolve with {data, error}; this adds a time limit and throws the error.
+async function storageCall(request, seconds) {
+  let timer;
+  const late = new Promise((_, reject) => timer = setTimeout(() => reject(new Error("Timed out, check your internet")), seconds * 1000));
+  try {
+    const { data, error } = await Promise.race([request, late]);
+    if (error) throw error;
+    return data;
+  } finally { clearTimeout(timer); }
+}
+
+function showMedia(open) {
+  mediaOpen = open;
+  $("media").hidden = !open;
+  $("textbar").hidden = $("sheet").hidden = open;
+  $("mediaTab").classList.toggle("active", open);
+  history.replaceState(null, "", open ? "#media" : location.pathname + location.search);
+  if (!open) return updateCount();
+  tabs.forEach(b => b.classList.remove("active"));
+  $("count").textContent = mediaCount;
+  showError("");
+  setMedia(...mediaStatus);
+}
+
+function openMedia() {
+  if (slots[active].dirty) save(active);
+  showMedia(true);
+  refreshMedia();
+}
+
+const sync = () => mediaOpen ? refreshMedia() : pull(active);
+
+const sizeText = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
+const extension = name => (name.includes(".") ? name.split(".").pop() : "").toLowerCase();
+
+// Large photos are resized to 2560px and saved as JPEG. Documents and GIFs are sent as they are.
+async function compress(file, type) {
+  if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(type) || file.size < 400 * 1024) return null;
+  try {
+    const image = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, 2560 / Math.max(image.width, image.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const pen = canvas.getContext("2d");
+    pen.fillStyle = "#fff"; // JPEG has no transparency
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+    image.close();
+    const small = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+    return small && small.size < file.size ? small : null;
+  } catch { return null; } // this browser cannot read it, so send the original
+}
+
+async function uploadOne(file, progress) {
+  const ext = extension(file.name) || Object.keys(TYPES).find(k => TYPES[k] === file.type) || "";
+  const type = TYPES[ext];
+  if (!type) throw new Error("This file type is not supported");
+  setMedia(`Preparing ${progress}...`);
+  const small = await compress(file, type);
+  // the stored content type comes from the Blob itself, so set it here
+  const body = small || file.slice(0, file.size, type);
+  if (body.size > MAX_BYTES) throw new Error(`Too large (${sizeText(body.size)}), limit is 20 MB`);
+  const base = file.name.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80) || "file";
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}_${base}.${small ? "jpg" : ext}`;
+  setMedia(`Uploading ${progress} (${sizeText(body.size)})...`);
+  await storageCall(bucket().upload(path, body, { contentType: body.type, upsert: false }), 180);
+}
+
+function addFiles(files) {
+  if (!files.length) return;
+  uploading++;
+  $("busy").hidden = false;
+  uploadQueue = uploadQueue.then(async () => {
+    for (const [i, file] of files.entries()) {
+      try { await uploadOne(file, `${i + 1} of ${files.length}`); }
+      catch (e) { uploadFailures.push(`${file.name}: ${describe(e)}`); }
+    }
+    uploading--;
+    $("busy").hidden = uploading === 0;
+    await refreshMedia();
+    if (uploading) return;
+    if (uploadFailures.length) setMedia("Upload failed. " + uploadFailures.splice(0).join("; "), "err");
+    else if (mediaStatus[1] !== "err") setMedia(`Uploaded ${files.length} ${files.length === 1 ? "file" : "files"}`, "ok");
+  });
+}
+
+async function refreshMedia() {
+  const request = ++listRequest;
+  if (!uploading) setMedia("Loading...");
+  try {
+    const data = await storageCall(bucket().list("", { limit: mediaLimit, sortBy: { column: "created_at", order: "desc" } }), 20);
+    if (request !== listRequest) return; // a newer refresh is on its way
+    const files = data.filter(f => f.id && !f.name.startsWith("."));
+    $("gallery").replaceChildren(...files.map(card));
+    $("empty").hidden = files.length > 0;
+    $("empty").textContent = "No files yet. Upload one, or run the media SQL in Supabase if you have not.";
+    $("more").hidden = data.length < mediaLimit;
+    mediaCount = `${files.length} ${files.length === 1 ? "file" : "files"}`;
+    if (mediaOpen) $("count").textContent = mediaCount;
+    if (!uploading) setMedia("Synced " + clock(Date.now()), "ok");
+  } catch (e) {
+    if (request === listRequest) setMedia("Load failed: " + describe(e), "err");
+  }
+}
+
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function card(file) {
+  const name = file.name.replace(/^\d+-[a-z0-9]+_/, "");
+  const ext = extension(file.name);
+  const isImage = (TYPES[ext] || "").startsWith("image/");
+  const url = bucket().getPublicUrl(file.name).data.publicUrl;
+
+  const preview = element("a", "preview");
+  preview.href = url;
+  preview.target = "_blank";
+  preview.rel = "noopener";
+  if (isImage) {
+    const img = element("img");
+    img.loading = "lazy";
+    img.alt = name;
+    img.onerror = () => preview.textContent = ext.toUpperCase();
+    img.src = url;
+    preview.append(img);
+  } else preview.textContent = ext.toUpperCase() || "FILE";
+
+  const download = element("a", "", "Download");
+  download.href = bucket().getPublicUrl(file.name, { download: name }).data.publicUrl;
+  const copy = element("button", "", isImage ? "Copy" : "Copy link");
+  copy.onclick = () => copyFile(url, isImage, copy);
+  const remove = element("button", "delete", "Delete");
+  remove.onclick = () => deleteFile(file.name, name, remove);
+
+  const actions = element("div", "card-actions");
+  actions.append(download, copy, remove);
+  const box = element("article", "card");
+  const title = element("div", "name", name);
+  title.title = name;
+  const details = [sizeText(file.metadata?.size || 0), new Date(file.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })];
+  box.append(preview, title, element("div", "meta", details.join(", ")), actions);
+  return box;
+}
+
+// The clipboard only accepts PNG images, so convert before copying.
+async function asPng(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Could not load the image");
+  const image = await createImageBitmap(await response.blob());
+  const canvas = document.createElement("canvas");
+  canvas.width = image.width;
+  canvas.height = image.height;
+  canvas.getContext("2d").drawImage(image, 0, 0);
+  return new Promise(done => canvas.toBlob(done, "image/png"));
+}
+
+async function copyFile(url, isImage, button) {
+  const label = button.textContent;
+  try {
+    // pass the promise straight in: iPhone Safari rejects a copy that waits first
+    if (isImage) await navigator.clipboard.write([new ClipboardItem({ "image/png": asPng(url) })]);
+    else await navigator.clipboard.writeText(url);
+    button.textContent = "Copied!";
+    setTimeout(() => button.textContent = label, 1500);
+  } catch (e) {
+    setMedia("Copy failed: " + e.message + ". Use Download instead.", "err");
+  }
+}
+
+async function deleteFile(path, name, button) {
+  if (!confirm(`Delete ${name} from all devices?`)) return;
+  button.disabled = true;
+  setMedia("Deleting...");
+  try {
+    const removed = await storageCall(bucket().remove([path]), 20);
+    // a blocked delete returns no error, only an empty list
+    if (!removed.length) throw new Error("Nothing was deleted. Check the media delete policy, or press Refresh");
+    await refreshMedia();
+  } catch (e) {
+    button.disabled = false;
+    listRequest++; // a refresh still in flight must not hide this error
+    setMedia("Delete failed: " + describe(e), "err");
+  }
+}
+
+$("mediaTab").onclick = openMedia;
+$("mediaRefresh").onclick = refreshMedia;
+$("more").onclick = () => { mediaLimit += PAGE; refreshMedia(); };
+for (const [button, input] of [["photo", "photoInput"], ["doc", "docInput"]]) {
+  $(button).onclick = () => $(input).click();
+  $(input).onchange = () => { addFiles([...$(input).files]); $(input).value = ""; };
+}
+
+// Ctrl+V while the Media tab is open
+document.addEventListener("paste", e => {
+  if (!mediaOpen) return;
+  const files = [...(e.clipboardData?.files || [])];
+  if (!files.length) return setMedia("Nothing to upload: the clipboard has no image or file", "err");
+  e.preventDefault();
+  const stamp = new Date().toLocaleString("sv").replace(/\D/g, "");
+  addFiles(files.map((f, i) => f.name && f.name !== "image.png" ? f
+    : new File([f], `screenshot-${stamp}${i || ""}.png`, { type: f.type })));
+});
+
+// Drag and drop while the Media tab is open
+const draggingFiles = e => mediaOpen && [...(e.dataTransfer?.types || [])].includes("Files");
+addEventListener("dragover", e => {
+  if (!draggingFiles(e)) return;
+  e.preventDefault();
+  $("media").classList.add("dragging");
+});
+addEventListener("dragleave", e => { if (!e.relatedTarget) $("media").classList.remove("dragging"); });
+addEventListener("drop", e => {
+  if (!draggingFiles(e)) return;
+  e.preventDefault();
+  $("media").classList.remove("dragging");
+  addFiles([...e.dataTransfer.files]);
+});
+addEventListener("beforeunload", e => { if (uploading) e.preventDefault(); });
+
+const startInMedia = location.hash === "#media";
 select(active);
+if (startInMedia) openMedia();
 </script>
 </body>
 </html>
