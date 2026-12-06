@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>SyncPad by Sumit</title>
 <script>
@@ -35,45 +35,74 @@
 </script>
 <style>
   :root { color-scheme: light; --bg: #ffffff; --bar: #f0f4f9; --head: #f8f9fa; --grid: #e2e3e3; --line: #c7c9cc;
-          --text: #1f1f1f; --muted: #5f6368; --accent: #188038; --on-accent: #ffffff; --tab: #e6f4ea; --bad: #c5221f; }
+          --text: #1f1f1f; --muted: #5f6368; --accent: #188038; --on-accent: #ffffff; --tab: #e6f4ea;
+          --bad: #c5221f; --warn: #b06000; --toast-accent: #81c995; --shadow: 0 6px 24px rgba(0,0,0,.22); }
   :root[data-theme="dark"] { color-scheme: dark; --bg: #000000; --bar: #1e1f20; --head: #131314; --grid: #2d2f31;
           --line: #444746; --text: #e8eaed; --muted: #9aa0a6; --accent: #81c995; --on-accent: #000000;
-          --tab: #17301f; --bad: #f28b82; }
+          --tab: #17301f; --bad: #f28b82; --warn: #fdd663; --toast-accent: #188038; --shadow: 0 6px 28px rgba(0,0,0,.8); }
 
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
-         padding-bottom: env(safe-area-inset-bottom); background: var(--bg); color: var(--text);
-         font-family: Roboto, Arial, system-ui, sans-serif; }
-  button { border: 0; background: transparent; color: var(--text); font: 500 14px Roboto, Arial, system-ui, sans-serif;
-           cursor: pointer; touch-action: manipulation; }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+         padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+         background: var(--bg); color: var(--text); font-family: Roboto, Arial, system-ui, sans-serif;
+         -webkit-tap-highlight-color: transparent; }
+  .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+       stroke-linecap: round; stroke-linejoin: round; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: transparent;
+           color: inherit; font: 500 14px/1.2 Roboto, Arial, system-ui, sans-serif; cursor: pointer;
+           touch-action: manipulation; }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { min-height: 48px; padding: 0 20px; border-radius: 24px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .primary.danger { background: var(--bad); }
+  .tool { min-height: 48px; padding: 0 16px; border-radius: 24px; background: var(--bar); }
+  .icon-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; }
+  @media (hover: hover) {
+    .tool:hover, .icon-btn:hover, .chip:hover { background: color-mix(in srgb, var(--text) 9%, var(--bar)); }
+    .primary:hover { filter: brightness(.92); }
+    :root[data-theme="dark"] .primary:hover { filter: brightness(1.12); }
+  }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 8px 10px 12px; }
-  .avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
-            background: var(--accent); color: var(--on-accent); font-size: 22px; font-weight: 700; }
-  .title { flex: 1; min-width: 0; }
-  h1 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
-  .owner { margin: 0; font-size: 14px; font-weight: 500; color: var(--accent); }
-  #status { display: block; min-height: 16px; font-size: 12px; color: var(--muted); }
-  #status.ok { color: var(--accent); }
-  #status.err { color: var(--bad); }
-  #theme { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 22px; }
+  /* header */
+  header { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 8px 8px 12px; }
+  .avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+            background: var(--accent); color: var(--on-accent); font-size: 20px; font-weight: 700; }
+  .title { flex: none; }
+  h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+  .owner { margin: 0; font-size: 13px; font-weight: 500; color: var(--accent); }
+  .pill { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 40vw; min-height: 36px; padding: 0 12px;
+          gap: 7px; border: 1px solid var(--line); border-radius: 18px; font-size: 12px; color: var(--muted); }
+  #status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill[data-state="ok"] .dot { background: var(--accent); }
+  .pill[data-state="warn"] .dot { background: var(--warn); }
+  .pill[data-state="err"] .dot { background: var(--bad); }
+  .pill[data-state="err"] { color: var(--bad); border-color: var(--bad); }
+  .pill[data-state="busy"] .dot { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
 
-  .toolbar { display: flex; gap: 4px; margin: 0 8px 8px; padding: 4px; border-radius: 28px; background: var(--bar); }
-  .toolbar button { flex: 1; min-height: 46px; border-radius: 23px; }
-  .toolbar #copy { flex: 1.6; background: var(--accent); color: var(--on-accent); font-weight: 700; }
-  .toolbar #clear { color: var(--bad); }
+  /* text toolbar */
+  .toolbar { display: flex; gap: 6px; margin: 0 8px 8px; }
+  .toolbar .primary { flex: 1.5; min-height: 54px; border-radius: 16px; font-size: 16px; }
+  .toolbar .tool { flex: 1; flex-direction: column; gap: 4px; min-height: 54px; padding: 0 6px; border-radius: 16px; font-size: 11px; }
+  .toolbar .danger-text { color: var(--bad); }
 
-  #error { padding: 8px 14px; border-block: 1px solid var(--bad); color: var(--bad); font-size: 13px;
-           overflow-wrap: anywhere; max-height: 25vh; overflow: auto; }
-  #error[hidden] { display: none; }
+  #error { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 14px; border-block: 1px solid var(--bad);
+           background: color-mix(in srgb, var(--bad) 9%, var(--bg)); color: var(--bad); font-size: 13px; }
+  #errtext { flex: 1; min-width: 0; max-height: 20vh; overflow: auto; overflow-wrap: anywhere; }
+  #retry { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--bad); border-radius: 18px; color: var(--bad); }
 
-  /* the sheet: column header, row numbers, ruled cells */
+  /* the sheet */
   main { flex: 1; min-height: 140px; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-  .column { height: 26px; flex: none; padding-left: 44px; text-align: center; font-size: 12px; line-height: 25px;
-            color: var(--muted); background: var(--head); border-bottom: 1px solid var(--line); }
-  .cells { flex: 1; min-height: 0; display: flex; }
-  .cells:focus-within { box-shadow: 0 0 0 2px var(--accent) inset; }
+  .fbar { flex: none; display: flex; align-items: center; height: 34px; background: var(--head);
+          border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  #namebox { flex: none; width: 44px; height: 100%; display: grid; place-items: center; border-right: 1px solid var(--line); }
+  .fx { padding: 0 10px; font-style: italic; font-family: Georgia, serif; }
+  #linepreview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre;
+                 font-family: "Roboto Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--text); }
+  .cells { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .cells:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
   #rows, textarea { margin: 0; font: 16px/28px "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
                     background-image: linear-gradient(var(--grid) 1px, transparent 1px);
                     background-size: 100% 28px; background-position: 0 27px; }
@@ -83,108 +112,314 @@
              background-color: transparent; background-attachment: local; color: var(--text);
              caret-color: var(--accent); white-space: pre; overflow: auto; tab-size: 4; font-variant-ligatures: none; }
   textarea::placeholder { color: var(--muted); }
+  #mark { display: none; position: absolute; left: 0; right: 0; top: 0; height: 28px; pointer-events: none;
+          border-block: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+          background: linear-gradient(to right, color-mix(in srgb, var(--accent) 28%, transparent) 44px,
+                                                color-mix(in srgb, var(--accent) 8%, transparent) 44px); }
+  .cells:focus-within #mark { display: block; }
 
-  footer { flex: none; border-top: 1px solid var(--line); background: var(--head); }
+  /* footer and tabs */
+  footer { flex: none; border-top: 1px solid var(--line); background: var(--head); padding-bottom: env(safe-area-inset-bottom); }
   #count { display: block; padding: 4px 12px; text-align: right; font-size: 12px; color: var(--muted); }
-  #tabs { display: flex; border-top: 1px solid var(--grid); }
-  #tabs button { flex: 1; min-height: 48px; border-bottom: 3px solid transparent; color: var(--muted); }
-  #tabs button.active { background: var(--tab); color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
-  #tabs button.unsaved::after { content: " *"; }
+  #tabs { display: flex; }
+  #tabs button { position: relative; flex: 1; flex-direction: column; gap: 3px; min-height: 58px; border-radius: 0;
+                 font-size: 12px; color: var(--muted); }
+  #tabs button.active { background: var(--tab); color: var(--accent); font-weight: 700; }
+  #tabs button.active::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px;
+                                border-radius: 0 0 3px 3px; background: var(--accent); }
+  #tabs button.unsaved::after { content: ""; position: absolute; top: 9px; right: calc(50% - 24px); width: 8px; height: 8px;
+                                border-radius: 50%; background: var(--warn); }
+  .pane-in { animation: fade .16s ease-out; }
 
-  [hidden] { display: none !important; }
-
-  /* media tab */
+  /* media */
   #media { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-  #media.dragging { outline: 3px dashed var(--accent); outline-offset: -6px; }
-  .media-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; }
-  .media-bar button, #more { min-height: 46px; border-radius: 23px; background: var(--bar); }
-  .media-bar #photo { grid-column: 1 / -1; background: var(--accent); color: var(--on-accent); font-weight: 700; }
-  .hint { margin: 0; padding: 0 12px 8px; font-size: 12px; color: var(--muted); }
-  #busy { width: 100%; height: 4px; accent-color: var(--accent); }
-  .scroll { flex: 1; min-height: 0; overflow: auto; padding: 8px; border-top: 1px solid var(--line); }
-  #gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-  #empty { margin: 24px 8px; text-align: center; font-size: 14px; color: var(--muted); }
-  .card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--head); }
-  .preview { display: grid; place-items: center; height: 130px; background: var(--bar); color: var(--muted);
-             font-size: 22px; font-weight: 700; text-decoration: none; }
-  .preview img { width: 100%; height: 130px; object-fit: contain; }
-  .name { padding: 6px 8px 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meta { padding: 0 8px 4px; font-size: 11px; color: var(--muted); }
-  .card-actions { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--grid); }
-  .card-actions a, .card-actions button { display: grid; place-items: center; min-height: 42px; font-size: 13px;
-             font-weight: 500; color: var(--text); text-decoration: none; }
-  .card-actions a { grid-column: 1 / -1; color: var(--accent); border-bottom: 1px solid var(--grid); }
+  #mediaScroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 12px 16px; }
+  .upload { display: flex; flex-direction: column; gap: 14px; margin: 12px 0 4px; padding: 16px;
+            border: 2px dashed var(--line); border-radius: 16px; background: var(--head); transition: border-color .15s, background-color .15s; }
+  body.dragging .upload { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
+  .upload strong { display: block; margin-bottom: 4px; font-size: 16px; }
+  .upload-text span { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .upload-actions { display: flex; flex-direction: column; gap: 8px; }
+  .when-touch { display: none !important; }
+  @media (hover: none) { .when-mouse { display: none !important; } .when-touch { display: block !important; } }
+  #busy { display: block; width: 100%; height: 4px; margin-top: 8px; accent-color: var(--accent); }
+  .filters { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+             padding: 10px 0; background: var(--bg); }
+  .chips { display: flex; gap: 6px; }
+  .chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; color: var(--muted); }
+  .chip[aria-pressed="true"] { background: var(--tab); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  #mediaRefresh { margin-left: auto; }
+  .search { order: 3; flex: 1 0 100%; min-width: 140px; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px;
+            border: 1px solid var(--line); border-radius: 18px; color: var(--muted); }
+  .search:focus-within { border-color: var(--accent); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text);
+                  font: 400 14px Roboto, Arial, system-ui, sans-serif; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .grid:empty { display: none; }
+  #pending { margin-bottom: 10px; }
+  .card { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line);
+          border-radius: 14px; background: var(--head); transition: border-color .15s; }
+  @media (hover: hover) { .card:hover { border-color: var(--accent); } }
+  .preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 130px;
+             overflow: hidden; background: var(--bar); color: var(--muted); font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .preview img { width: 100%; height: 100%; object-fit: cover; }
+  .name { padding: 8px 10px 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { padding: 2px 10px 8px; font-size: 11px; color: var(--muted); }
+  .card-actions { display: flex; margin-top: auto; border-top: 1px solid var(--grid); }
+  .card-actions > * { flex: 1; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+                      min-height: 52px; padding: 0 2px; border-radius: 0; font-size: 11px; white-space: nowrap;
+                      color: var(--muted); text-decoration: none; }
   .card-actions .delete { color: var(--bad); }
-  #more { display: block; margin: 12px auto 0; padding: 0 24px; }
+  .card.pending .meta { color: var(--accent); }
+  .card.failed .meta { color: var(--bad); }
+  .spin { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+          animation: spin .8s linear infinite; }
+  .skel .preview, .skel .name, .skel .meta { background: linear-gradient(90deg, var(--bar) 30%, var(--grid) 50%, var(--bar) 70%);
+                                              background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
+  .skel .name, .skel .meta { height: 12px; margin: 10px 10px 0; padding: 0; border-radius: 6px; }
+  .skel .meta { width: 50%; margin-bottom: 14px; }
+  #empty { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 36px 16px; text-align: center;
+           color: var(--muted); font-size: 14px; line-height: 1.5; }
+  #empty .i { width: 44px; height: 44px; stroke-width: 1.5; }
+  #more { display: flex; margin: 14px auto 0; background: var(--bar); border-radius: 24px; min-height: 46px; padding: 0 24px; }
+
+  /* dialogs, viewer, toasts, drop overlay */
+  dialog { max-width: min(420px, 92vw); padding: 20px; border: 1px solid var(--line); border-radius: 18px;
+           background: var(--bg); color: var(--text); box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
+  dialog h2 { margin: 0 0 8px; font-size: 18px; overflow-wrap: anywhere; }
+  dialog p { margin: 0 0 18px; font-size: 14px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  #viewer { width: min(1000px, 96vw); max-width: none; height: min(88vh, 900px); padding: 0; overflow: hidden; }
+  #viewer[open] { display: flex; flex-direction: column; }
+  .vbar { flex: none; display: flex; align-items: center; gap: 2px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--line); }
+  #vname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .vbar a { display: inline-flex; align-items: center; justify-content: center; color: inherit; }
+  .vbar .danger-text { color: var(--bad); }
+  .vstage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; background: var(--head); }
+  #vimg { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .vnav { position: absolute; top: 50%; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%;
+          border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); }
+  #vprev { left: 10px; } #vnext { right: 10px; }
+  #vmeta { flex: none; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  #toasts { position: fixed; inset: auto 0 calc(96px + env(safe-area-inset-bottom)) 0; z-index: 80; display: flex;
+            flex-direction: column; align-items: center; gap: 8px; width: auto; height: auto; margin: 0; padding: 0 12px;
+            border: 0; background: transparent; color: inherit; overflow: visible; pointer-events: none; }
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: min(480px, 100%); padding: 12px 16px;
+           border-radius: 12px; background: var(--text); color: var(--bg); font-size: 14px; line-height: 1.35;
+           box-shadow: var(--shadow); animation: toast-in .2s ease-out; }
+  .toast.err { background: var(--bad); color: var(--on-accent); }
+  .toast button { flex: none; min-height: 32px; padding: 0 10px; border-radius: 8px; font-weight: 700; color: var(--toast-accent); }
+  #drop { position: fixed; inset: 8px; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 10px;
+          border: 4px dashed var(--accent); border-radius: 20px; font-size: 18px; font-weight: 700; color: var(--accent);
+          background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(2px); pointer-events: none; }
+  #drop .i { width: 48px; height: 48px; }
+
+  @keyframes pulse { 50% { opacity: .3; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes shimmer { to { background-position: -300% 0; } }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition: none !important; } }
 
   @media (min-width: 640px) {
-    .media-bar { grid-template-columns: repeat(3, 190px); }
-    .media-bar #photo { grid-column: auto; }
-    .toolbar button, .toolbar #copy { flex: 0 0 120px; }
-    #tabs button { flex: 0 0 140px; }
+    .toolbar { margin: 0 12px 10px; }
+    .toolbar .primary { flex: 0 0 150px; min-height: 48px; border-radius: 24px; font-size: 14px; }
+    .toolbar .tool { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 24px; font-size: 14px; }
+    .pill { max-width: 320px; }
     footer { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
-    #tabs { border-top: 0; }
+    #tabs button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 46px; padding: 0 22px; font-size: 14px; }
+    #tabs button.active::before { top: auto; bottom: 0; left: 0; right: 0; border-radius: 3px 3px 0 0; }
+    #tabs button.unsaved::after { top: 50%; right: 8px; margin-top: -4px; }
+    .upload { flex-direction: row; align-items: center; justify-content: space-between; }
+    .search { order: 0; flex: 1 1 0; }
+    #mediaRefresh { margin-left: 0; }
+    .upload-actions { flex-direction: row; }
+    #toasts { bottom: 76px; }
   }
-  @media (hover: hover) { button:hover { filter: brightness(0.94); } :root[data-theme="dark"] button:hover { filter: brightness(1.2); } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></symbol>
+  <symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 5H6l6 7-6 7h12"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-8 8"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+</svg>
+
   <header>
     <div class="avatar" aria-hidden="true">S</div>
     <div class="title">
       <h1>SyncPad</h1>
       <p class="owner">by Sumit</p>
-      <span id="status" role="status"></span>
     </div>
-    <button id="theme"></button>
+    <button id="syncpill" class="pill" data-state="idle"><span class="dot"></span><span id="status" role="status"></span></button>
+    <button id="theme" class="icon-btn"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
   </header>
   <div class="toolbar" id="textbar">
-    <button id="copy">Copy all</button>
-    <button id="save">Save</button>
-    <button id="pull">Refresh</button>
-    <button id="clear">Clear</button>
+    <button id="copy" class="primary"><svg class="i" aria-hidden="true"><use id="copyIcon" href="#i-copy"/></svg><span id="copyLabel">Copy all</span></button>
+    <button id="save" class="tool"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span>Save</span></button>
+    <button id="pull" class="tool"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Refresh</span></button>
+    <button id="clear" class="tool danger-text"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear</span></button>
   </div>
-  <div id="error" role="alert" hidden></div>
+  <div id="error" role="alert" hidden><span id="errtext"></span><button id="retry">Retry</button></div>
   <main id="sheet">
-    <div class="column" aria-hidden="true">A</div>
+    <div class="fbar" aria-hidden="true"><span id="namebox">A1</span><span class="fx">fx</span><span id="linepreview"></span></div>
     <div class="cells">
       <pre id="rows" aria-hidden="true"></pre>
       <textarea id="editor" wrap="off" aria-label="Slot text" spellcheck="false" autocomplete="off"
                 autocorrect="off" autocapitalize="off"></textarea>
+      <div id="mark" aria-hidden="true"></div>
     </div>
   </main>
   <section id="media" aria-label="Media" hidden>
-    <div class="media-bar">
-      <button id="photo">Upload / Take Photo</button>
-      <button id="doc">Upload any file</button>
-      <button id="mediaRefresh">Refresh</button>
+    <div id="mediaScroll">
+      <div class="upload">
+        <div class="upload-text">
+          <strong>Add files to sync</strong>
+          <span class="when-mouse">Drop files anywhere on this page, or press Ctrl+V to paste a screenshot.</span>
+          <span class="when-touch">Take a photo, or pick files from your phone.</span>
+          <span>Any file type, up to 50 MB each.</span>
+        </div>
+        <div class="upload-actions">
+          <button id="photo" class="primary"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span>Upload / Take Photo</span></button>
+          <button id="doc" class="tool"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg><span>Upload any file</span></button>
+        </div>
+      </div>
+      <progress id="busy" aria-label="Uploading" hidden></progress>
+      <div class="filters">
+        <div class="chips" role="group" aria-label="Show">
+          <button class="chip" data-filter="all" aria-pressed="true">All</button>
+          <button class="chip" data-filter="images" aria-pressed="false">Images</button>
+          <button class="chip" data-filter="files" aria-pressed="false">Files</button>
+        </div>
+        <label class="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search files" aria-label="Search files"></label>
+        <button id="mediaRefresh" class="icon-btn" aria-label="Refresh files" title="Refresh files"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+      <div class="grid" id="pending"></div>
+      <div class="grid" id="gallery"></div>
+      <div id="empty" hidden><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><p id="emptyText"></p></div>
+      <button id="more" hidden>Load more</button>
     </div>
     <input id="photoInput" type="file" accept="image/*" multiple hidden>
     <input id="docInput" type="file" multiple hidden>
-    <p class="hint">Paste a screenshot with Ctrl+V, or drag files here. Any file type, up to 50 MB each.</p>
-    <progress id="busy" aria-label="Uploading" hidden></progress>
-    <div class="scroll">
-      <p id="empty" hidden></p>
-      <div id="gallery"></div>
-      <button id="more" hidden>Load more</button>
-    </div>
   </section>
   <footer>
     <span id="count"></span>
     <nav id="tabs" aria-label="Slots">
-      <button data-slot="Script">Script</button>
-      <button data-slot="Formula">Formula</button>
-      <button data-slot="Notes">Notes</button>
-      <button id="mediaTab">Media</button>
+      <button data-slot="Script" title="Alt+1"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span>Script</span></button>
+      <button data-slot="Formula" title="Alt+2"><svg class="i" aria-hidden="true"><use href="#i-sigma"/></svg><span>Formula</span></button>
+      <button data-slot="Notes" title="Alt+3"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg><span>Notes</span></button>
+      <button id="mediaTab" title="Alt+4"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Media</span></button>
     </nav>
   </footer>
+
+  <dialog id="confirm">
+    <form method="dialog">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="dlg-actions">
+        <button value="cancel" class="tool" autofocus>Cancel</button>
+        <button value="ok" id="confirmOk" class="primary">OK</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="viewer" aria-label="Image viewer">
+    <div class="vbar">
+      <span id="vname"></span>
+      <a id="vdl" class="icon-btn" aria-label="Download" title="Download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></a>
+      <button id="vcopy" class="icon-btn" aria-label="Copy image" title="Copy image"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button>
+      <button id="vdelete" class="icon-btn danger-text" aria-label="Delete" title="Delete"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>
+      <button id="vclose" class="icon-btn" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="vstage">
+      <img id="vimg" alt="">
+      <button id="vprev" class="vnav" aria-label="Previous image"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
+      <button id="vnext" class="vnav" aria-label="Next image"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
+    </div>
+    <div id="vmeta"></div>
+  </dialog>
+  <div id="toasts" aria-live="polite" popover="manual"></div>
+  <div id="drop" hidden><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Drop files to upload to Media</div>
 
 <script>
 const $ = id => document.getElementById(id);
 const editor = $("editor");
 const tabs = [...document.querySelectorAll("[data-slot]")];
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function icon(name) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", "#i-" + name);
+  svg.append(use);
+  return svg;
+}
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+function makeButton(iconName, label, className = "") {
+  const b = element("button", className);
+  b.append(icon(iconName), element("span", "", label));
+  return b;
+}
+const buzz = () => navigator.vibrate?.(12);
+
+// Small messages at the bottom, optionally with an action such as Undo.
+function toast(msg, { type = "", action, ms } = {}) {
+  const box = element("div", "toast " + type);
+  box.append(element("span", "", msg));
+  const remove = () => box.remove();
+  if (action) {
+    const b = element("button", "", action.label);
+    b.onclick = () => { remove(); action.fn(); };
+    box.append(b);
+  }
+  const host = $("toasts");
+  host.append(box);
+  // re-open the popover so toasts sit above an open dialog such as the image viewer
+  try { if (host.matches(":popover-open")) host.hidePopover(); host.showPopover(); } catch {}
+  while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
+  setTimeout(remove, ms || (action ? 6500 : 2800));
+}
+
+// Our own confirm box instead of the browser's.
+function ask(title, text, ok = "OK", danger = false) {
+  $("confirmTitle").textContent = title;
+  $("confirmText").textContent = text;
+  $("confirmOk").textContent = ok;
+  $("confirmOk").className = danger ? "primary danger" : "primary";
+  return new Promise(done => {
+    const box = $("confirm");
+    box.returnValue = "";
+    box.addEventListener("close", () => done(box.returnValue === "ok"), { once: true });
+    box.showModal();
+  });
+}
+
 function showError(msg) {
-  $("error").textContent = msg;
+  $("errtext").textContent = msg;
   $("error").hidden = !msg;
 }
 
@@ -223,14 +458,26 @@ for (const { dataset: { slot } } of tabs) {
 let active = "Script";
 let mediaOpen = false;
 
+// The sync pill: a coloured dot plus a short word. The full message is in its tooltip.
+const BUSY = /^(Saving|Loading|Preparing|Uploading|Deleting)/;
+function paint(msg, type) {
+  let state = "idle", label = "Ready";
+  if (msg) {
+    state = type === "err" ? "err" : type === "ok" ? "ok" : BUSY.test(msg) ? "busy" : "warn";
+    label = type === "err" ? "Error" : /^Saved/.test(msg) ? "Saved" : /^Synced/.test(msg) ? "Synced"
+          : /^Unsaved/.test(msg) ? "Unsaved" : /^No cloud data/.test(msg) ? "Empty slot" : msg;
+  }
+  $("syncpill").dataset.state = state;
+  $("status").textContent = label;
+  $("syncpill").title = msg || "Sync status";
+}
+
 function setStatus(slot, msg, type = "") {
   slots[slot].status = [msg, type];
   tabs.forEach(b => b.classList.toggle("unsaved", slots[b.dataset.slot].dirty));
   if (slot !== active || mediaOpen) return;
-  const failed = type === "err";
-  $("status").textContent = failed ? "Error" : msg;
-  $("status").className = type;
-  showError(failed ? `${slot}: ${msg}` : "");
+  paint(msg, type);
+  showError(type === "err" ? `${slot}: ${msg}` : "");
 }
 
 // Row numbers always run past the text so the sheet never looks cut off
@@ -239,12 +486,33 @@ function updateRows() {
   $("rows").textContent = Array.from({ length: total }, (_, i) => i + 1).join("\n");
   $("rows").scrollTop = editor.scrollTop;
 }
-editor.addEventListener("scroll", () => $("rows").scrollTop = editor.scrollTop);
+
+// Shows the current line like a spreadsheet cell: its number in the name box, its text in the formula bar.
+let caretFrame = 0;
+function updateCaret() {
+  cancelAnimationFrame(caretFrame);
+  caretFrame = requestAnimationFrame(() => {
+    const v = editor.value, pos = editor.selectionStart || 0;
+    const line = v.slice(0, pos).split("\n").length;
+    const start = pos ? v.lastIndexOf("\n", pos - 1) + 1 : 0;
+    let end = v.indexOf("\n", pos);
+    if (end < 0) end = v.length;
+    $("namebox").textContent = "A" + line;
+    $("linepreview").textContent = v.slice(start, end);
+    $("mark").style.transform = `translateY(${(line - 1) * 28 - editor.scrollTop}px)`;
+  });
+}
+editor.addEventListener("scroll", () => { $("rows").scrollTop = editor.scrollTop; updateCaret(); });
+for (const type of ["keyup", "click", "focus"]) editor.addEventListener(type, updateCaret);
+document.addEventListener("selectionchange", () => { if (document.activeElement === editor) updateCaret(); });
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#000000" : "#ffffff";
-  $("theme").textContent = theme === "dark" ? "Light mode" : "Dark mode";
+  $("theme").querySelector("use").setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
+  const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  $("theme").setAttribute("aria-label", label);
+  $("theme").title = label;
 }
 $("theme").onclick = () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -271,7 +539,9 @@ function show() {
   editor.placeholder = hints[active];
   editor.value = slots[active].text;
   editor.scrollTop = editor.scrollLeft = 0;
+  editor.setSelectionRange(0, 0);
   updateCount();
+  updateCaret();
   setStatus(active, ...slots[active].status);
 }
 
@@ -303,27 +573,32 @@ function save(slot) {
   });
 }
 
-// force = true only when you tap Refresh / Pull and agree to discard unsaved text.
-async function pull(slot, force = false) {
+// force = true only when you tap Refresh and agree to discard unsaved text.
+// quiet = true is the background check: no "Loading" flicker, a toast only if another device changed something.
+async function pull(slot, force = false, quiet = false) {
   const s = slots[slot];
   await s.queue;
   if (!db) return setStatus(slot, "Error: " + setupError, "err");
-  if (s.dirty && !force) return setStatus(slot, "Unsaved on this device: tap Save or Refresh", "err");
+  if (s.dirty && !force) return quiet ? undefined : setStatus(slot, "Unsaved on this device: tap Save or Refresh", "err");
   const version = s.version;
-  setStatus(slot, "Loading...");
+  if (!quiet) setStatus(slot, "Loading...");
   try {
     const { data, error } = await db.from("scratchpad")
       .select("content, updated_at").eq("slot_name", slot).abortSignal(timeout()).maybeSingle();
     if (error) throw error;
     if (version !== s.version) return; // you typed while it was loading; auto-save takes over
+    const next = data?.content ?? "";
+    const changed = next !== s.text;
+    if (quiet && !changed) return;
     clearTimeout(s.timer);
-    s.text = data?.content ?? "";
+    s.text = next;
     s.dirty = false;
     writeDraft(slot, null);
-    if (slot === active && editor.value !== s.text) { editor.value = s.text; updateCount(); }
+    if (slot === active && !mediaOpen && editor.value !== s.text) { editor.value = s.text; updateCount(); updateCaret(); }
     setStatus(slot, data ? "Synced, saved " + clock(data.updated_at) : "No cloud data for this slot yet", "ok");
+    if (quiet && changed) toast(`${slot} updated from another device`);
   } catch (e) {
-    setStatus(slot, "Load failed: " + describe(e), "err");
+    if (!quiet || navigator.onLine) setStatus(slot, "Load failed: " + describe(e), "err");
   }
 }
 
@@ -334,9 +609,28 @@ function edited() {
   s.version++;
   writeDraft(slot, s.text);
   updateCount();
+  updateCaret();
   setStatus(slot, "Unsaved changes...");
   clearTimeout(s.timer);
   s.timer = setTimeout(() => save(slot), 800);
+}
+
+// Replaces a slot's text from code (used by Clear and Undo) and saves it right away.
+function setText(slot, text) {
+  const s = slots[slot];
+  s.text = text;
+  s.dirty = true;
+  s.version++;
+  writeDraft(slot, text);
+  if (slot === active && !mediaOpen) { editor.value = text; updateCount(); updateCaret(); }
+  setStatus(slot, "Unsaved changes...");
+  save(slot);
+}
+
+function replay(el) {
+  el.classList.remove("pane-in");
+  void el.offsetWidth;
+  el.classList.add("pane-in");
 }
 
 function select(slot) {
@@ -345,40 +639,58 @@ function select(slot) {
   showMedia(false);
   tabs.forEach(b => b.classList.toggle("active", b.dataset.slot === slot));
   show();
+  replay($("sheet"));
   pull(slot);
 }
 
 editor.addEventListener("input", edited);
 tabs.forEach(b => b.onclick = () => select(b.dataset.slot));
 $("save").onclick = () => save(active);
-$("pull").onclick = () => {
-  const dirty = slots[active].dirty;
-  if (dirty && !confirm("Discard unsaved text and load the cloud copy?")) return;
-  clearTimeout(slots[active].timer);
-  pull(active, dirty);
+$("pull").onclick = async () => {
+  const slot = active, dirty = slots[slot].dirty;
+  if (dirty && !(await ask("Discard unsaved text?", "This replaces what you typed here with the cloud copy.", "Discard", true))) return;
+  clearTimeout(slots[slot].timer);
+  pull(slot, dirty);
 };
 $("clear").onclick = () => {
-  if (!editor.value || !confirm(`Clear the ${active} slot on all devices?`)) return;
-  editor.value = "";
-  edited();
-  save(active);
+  const slot = active, before = slots[slot].text;
+  if (!before) return toast(`${slot} is already empty`);
+  setText(slot, "");
+  toast(`Cleared ${slot}`, { action: { label: "Undo", fn: () => setText(slot, before) } });
 };
+
+// The pill doubles as a retry button.
+function retry() {
+  if (mediaOpen) return refreshMedia();
+  if (slots[active].dirty) save(active); else pull(active);
+}
+$("syncpill").onclick = retry;
+$("retry").onclick = retry;
 
 let copyTimer;
+function flashCopy(label, iconName) {
+  $("copyLabel").textContent = label;
+  $("copyIcon").setAttribute("href", "#i-" + iconName);
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => flashCopy("Copy all", "copy"), 1500);
+}
 $("copy").onclick = async () => {
+  if (!editor.value) return toast("Nothing to copy yet");
   try {
     await navigator.clipboard.writeText(editor.value);
-    $("copy").textContent = "Copied!";
+    flashCopy("Copied!", "check");
+    buzz();
   } catch {
-    $("copy").textContent = "Copy failed";
+    flashCopy("Copy failed", "copy");
+    toast("Copy failed. Select the text and copy it by hand.", { type: "err" });
   }
-  clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => $("copy").textContent = "Copy all", 1500);
 };
 
-// Ctrl+S / Cmd+S saves
+// Shortcuts: Ctrl/Cmd+S saves, Alt+1 to Alt+4 switch tabs
 addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!mediaOpen) save(active); }
+  const m = /^Digit([1-4])$/.exec(e.code);
+  if (e.altKey && m) { e.preventDefault(); m[1] === "4" ? openMedia() : select(tabs[m[1] - 1].dataset.slot); }
 });
 // Save when leaving the app, pull fresh text when coming back
 document.addEventListener("visibilitychange", () => {
@@ -387,6 +699,11 @@ document.addEventListener("visibilitychange", () => {
 });
 // Side-by-side windows don't fire visibilitychange, so also pull when this window gets focus
 addEventListener("focus", () => sync());
+addEventListener("offline", () => toast("You are offline. Text stays on this device until you reconnect.", { type: "err", ms: 4500 }));
+addEventListener("online", () => {
+  toast("Back online");
+  if (!mediaOpen && slots[active].dirty) save(active); else sync();
+});
 
 // ===== Media: screenshots, images and documents in Supabase Storage =====
 const BUCKET = "media";
@@ -402,21 +719,22 @@ const TYPES = {
 };
 let mediaStatus = ["", ""], mediaLimit = PAGE, listRequest = 0, uploading = 0;
 let uploadQueue = Promise.resolve(), mediaCount = "";
+let mediaFiles = [], mediaLoaded = false, moreAvailable = false, filter = "all", query = "";
+const cardCache = new Map();
 const uploadFailures = []; // kept until the whole queue is done, so none get lost
 
 function setMedia(msg, type = "") {
   mediaStatus = [msg, type];
   if (!mediaOpen) return;
-  const failed = type === "err";
-  $("status").textContent = failed ? "Error" : msg;
-  $("status").className = type;
-  showError(failed ? msg : "");
+  paint(msg, type);
+  showError(type === "err" ? msg : "");
 }
 
 function bucket() {
   if (!db) throw new Error(setupError);
   return db.storage.from(BUCKET);
 }
+const publicUrl = (path, options) => bucket().getPublicUrl(path, options).data.publicUrl;
 
 // Storage calls resolve with {data, error}; this adds a time limit and throws the error.
 async function storageCall(request, seconds) {
@@ -445,6 +763,7 @@ function showMedia(open) {
 function openMedia() {
   if (slots[active].dirty) save(active);
   showMedia(true);
+  replay($("media"));
   refreshMedia();
 }
 
@@ -452,6 +771,8 @@ const sync = () => mediaOpen ? refreshMedia() : pull(active);
 
 const sizeText = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
 const extension = name => (name.includes(".") ? name.split(".").pop() : "").toLowerCase();
+const displayName = path => path.replace(/^\d+-[a-z0-9]+_/, "");
+const isImageName = path => (TYPES[extension(path)] || "").startsWith("image/");
 
 // Large photos are resized to 2560px and saved as JPEG. Documents and GIFs are sent as they are.
 async function compress(file, type) {
@@ -488,83 +809,139 @@ async function uploadOne(file, progress) {
   await storageCall(bucket().upload(path, body, { contentType: body.type, upsert: false }), 900);
 }
 
+// A placeholder card that stays visible until the real one arrives.
+function pendingCard(name) {
+  const card = element("article", "card pending");
+  const preview = element("div", "preview");
+  preview.append(element("div", "spin"));
+  card.append(preview, element("div", "name", name), element("div", "meta", "Waiting..."));
+  return card;
+}
+function markPending(card, text, failed) {
+  card.querySelector(".meta").textContent = text;
+  card.classList.toggle("failed", !!failed);
+  if (failed) card.querySelector(".preview").replaceChildren(icon("close"));
+}
+
 function addFiles(files) {
   if (!files.length) return;
+  const cards = files.map(f => pendingCard(f.name));
+  $("pending").prepend(...cards);
   uploading++;
   $("busy").hidden = false;
   uploadQueue = uploadQueue.then(async () => {
+    let failedHere = 0;
     for (const [i, file] of files.entries()) {
-      try { await uploadOne(file, `${i + 1} of ${files.length}`); }
-      catch (e) { uploadFailures.push(`${file.name}: ${describe(e)}`); }
+      markPending(cards[i], "Uploading...");
+      try { await uploadOne(file, `${i + 1} of ${files.length}`); markPending(cards[i], "Done"); }
+      catch (e) { failedHere++; uploadFailures.push(`${file.name}: ${describe(e)}`); markPending(cards[i], "Failed", true); }
     }
     uploading--;
     $("busy").hidden = uploading === 0;
     await refreshMedia();
+    cards.forEach(c => c.remove());
+    const done = files.length - failedHere;
+    if (done) { buzz(); toast(`Uploaded ${done} ${done === 1 ? "file" : "files"}`); }
     if (uploading) return;
-    if (uploadFailures.length) setMedia("Upload failed. " + uploadFailures.splice(0).join("; "), "err");
-    else if (mediaStatus[1] !== "err") setMedia(`Uploaded ${files.length} ${files.length === 1 ? "file" : "files"}`, "ok");
+    if (uploadFailures.length) {
+      const message = "Upload failed. " + uploadFailures.splice(0).join("; ");
+      setMedia(message, "err");
+      toast(message, { type: "err", ms: 6000 });
+    } else if (mediaStatus[1] !== "err") setMedia(`Uploaded ${done} ${done === 1 ? "file" : "files"}`, "ok");
   });
 }
 
-async function refreshMedia() {
+const visible = () => mediaFiles.filter(f => {
+  const image = isImageName(f.name);
+  if (filter === "images" && !image) return false;
+  if (filter === "files" && image) return false;
+  return !query || displayName(f.name).toLowerCase().includes(query);
+});
+
+function renderGallery() {
+  const list = visible();
+  const names = new Set(mediaFiles.map(f => f.name));
+  for (const key of cardCache.keys()) if (!names.has(key)) cardCache.delete(key);
+  $("gallery").replaceChildren(...list.map(f => {
+    if (!cardCache.has(f.name)) cardCache.set(f.name, buildCard(f));
+    return cardCache.get(f.name);
+  }));
+  const none = mediaLoaded && list.length === 0 && !$("pending").children.length;
+  $("empty").hidden = !none;
+  $("emptyText").textContent = mediaFiles.length ? "No files match. Try another word or filter."
+    : "Nothing here yet. Add a file above. If uploads fail, run the media SQL in Supabase first.";
+  $("more").hidden = !moreAvailable;
+  const total = mediaFiles.length;
+  mediaCount = `${list.length === total ? total : list.length + " of " + total} ${total === 1 ? "file" : "files"}`;
+  if (mediaOpen) $("count").textContent = mediaCount;
+}
+
+function skeletons() {
+  return Array.from({ length: 6 }, () => {
+    const card = element("article", "card skel");
+    card.append(element("div", "preview"), element("div", "name"), element("div", "meta"));
+    return card;
+  });
+}
+
+async function refreshMedia(quiet = false) {
   const request = ++listRequest;
-  if (!uploading) setMedia("Loading...");
+  if (!quiet && !uploading) setMedia("Loading...");
+  if (!mediaLoaded) $("gallery").replaceChildren(...skeletons());
   try {
     const data = await storageCall(bucket().list("", { limit: mediaLimit, sortBy: { column: "created_at", order: "desc" } }), 20);
     if (request !== listRequest) return; // a newer refresh is on its way
     const files = data.filter(f => f.id && !f.name.startsWith("."));
-    $("gallery").replaceChildren(...files.map(card));
-    $("empty").hidden = files.length > 0;
-    $("empty").textContent = "No files yet. Upload one, or run the media SQL in Supabase if you have not.";
-    $("more").hidden = data.length < mediaLimit;
-    mediaCount = `${files.length} ${files.length === 1 ? "file" : "files"}`;
-    if (mediaOpen) $("count").textContent = mediaCount;
+    const known = new Set(mediaFiles.map(f => f.name));
+    const fresh = files.filter(f => !known.has(f.name));
+    if (quiet && mediaLoaded && fresh.length && !uploading) toast(`${fresh.length} new ${fresh.length === 1 ? "file" : "files"} from another device`);
+    mediaFiles = files;
+    mediaLoaded = true;
+    moreAvailable = data.length >= mediaLimit;
+    renderGallery();
     if (!uploading) setMedia("Synced " + clock(Date.now()), "ok");
   } catch (e) {
-    if (request === listRequest) setMedia("Load failed: " + describe(e), "err");
+    if (request !== listRequest) return;
+    if (!mediaLoaded) $("gallery").replaceChildren();
+    if (!quiet || navigator.onLine) setMedia("Load failed: " + describe(e), "err");
   }
 }
 
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text) node.textContent = text;
-  return node;
-}
-
-function card(file) {
-  const name = file.name.replace(/^\d+-[a-z0-9]+_/, "");
-  const ext = extension(file.name);
-  const isImage = (TYPES[ext] || "").startsWith("image/");
-  const url = bucket().getPublicUrl(file.name).data.publicUrl;
+function buildCard(file) {
+  const name = displayName(file.name), ext = extension(file.name), image = isImageName(file.name);
+  const url = publicUrl(file.name);
 
   const preview = element("a", "preview");
   preview.href = url;
   preview.target = "_blank";
   preview.rel = "noopener";
-  if (isImage) {
+  preview.setAttribute("aria-label", (image ? "View " : "Open ") + name);
+  const fallback = () => preview.replaceChildren(icon("file"), element("span", "", ext.toUpperCase() || "FILE"));
+  if (image) {
     const img = element("img");
     img.loading = "lazy";
-    img.alt = name;
-    img.onerror = () => preview.textContent = ext.toUpperCase();
+    img.alt = "";
+    img.onerror = fallback;
     img.src = url;
     preview.append(img);
-  } else preview.textContent = ext.toUpperCase() || "FILE";
+    preview.onclick = e => { e.preventDefault(); openViewer(file.name); };
+  } else fallback();
 
-  const download = element("a", "", "Download");
-  download.href = bucket().getPublicUrl(file.name, { download: name }).data.publicUrl;
-  const copy = element("button", "", isImage ? "Copy" : "Copy link");
-  copy.onclick = () => copyFile(url, isImage, copy);
-  const remove = element("button", "delete", "Delete");
-  remove.onclick = () => deleteFile(file.name, name, remove);
+  const download = element("a");
+  download.href = publicUrl(file.name, { download: name });
+  download.append(icon("download"), element("span", "", "Download"));
+  const copy = makeButton(image ? "copy" : "link", image ? "Copy" : "Copy link");
+  copy.onclick = () => copyFile(url, image);
+  const remove = makeButton("trash", "Delete", "delete");
+  remove.onclick = () => deleteFile(file.name);
 
   const actions = element("div", "card-actions");
   actions.append(download, copy, remove);
-  const box = element("article", "card");
   const title = element("div", "name", name);
   title.title = name;
-  const details = [sizeText(file.metadata?.size || 0), new Date(file.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })];
-  box.append(preview, title, element("div", "meta", details.join(", ")), actions);
+  const when = new Date(file.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const box = element("article", "card");
+  box.append(preview, title, element("div", "meta", `${sizeText(file.metadata?.size || 0)}, ${when}`), actions);
   return box;
 }
 
@@ -580,69 +957,143 @@ async function asPng(url) {
   return new Promise(done => canvas.toBlob(done, "image/png"));
 }
 
-async function copyFile(url, isImage, button) {
-  const label = button.textContent;
+async function copyFile(url, image) {
   try {
     // pass the promise straight in: iPhone Safari rejects a copy that waits first
-    if (isImage) await navigator.clipboard.write([new ClipboardItem({ "image/png": asPng(url) })]);
+    if (image) await navigator.clipboard.write([new ClipboardItem({ "image/png": asPng(url) })]);
     else await navigator.clipboard.writeText(url);
-    button.textContent = "Copied!";
-    setTimeout(() => button.textContent = label, 1500);
+    buzz();
+    toast(image ? "Image copied" : "Link copied");
+    return true;
   } catch (e) {
-    setMedia("Copy failed: " + e.message + ". Use Download instead.", "err");
+    toast("Copy failed: " + e.message + ". Use Download instead.", { type: "err", ms: 5000 });
+    return false;
   }
 }
 
-async function deleteFile(path, name, button) {
-  if (!confirm(`Delete ${name} from all devices?`)) return;
-  button.disabled = true;
+async function deleteFile(path) {
+  const name = displayName(path);
+  if (!(await ask(`Delete ${name}?`, "It is removed from all your devices and cannot be undone.", "Delete", true))) return false;
   setMedia("Deleting...");
   try {
     const removed = await storageCall(bucket().remove([path]), 20);
     // a blocked delete returns no error, only an empty list
     if (!removed.length) throw new Error("Nothing was deleted. Check the media delete policy, or press Refresh");
+    buzz();
+    toast(`Deleted ${name}`);
     await refreshMedia();
+    return true;
   } catch (e) {
-    button.disabled = false;
     listRequest++; // a refresh still in flight must not hide this error
     setMedia("Delete failed: " + describe(e), "err");
+    return false;
   }
 }
 
+// ----- image viewer -----
+let viewerList = [], viewerIndex = 0;
+function openViewer(path) {
+  viewerList = visible().filter(f => isImageName(f.name));
+  viewerIndex = Math.max(0, viewerList.findIndex(f => f.name === path));
+  paintViewer();
+  if (!$("viewer").open) $("viewer").showModal();
+}
+function paintViewer() {
+  const file = viewerList[viewerIndex];
+  if (!file) return $("viewer").close();
+  const name = displayName(file.name);
+  $("vimg").src = publicUrl(file.name);
+  $("vimg").alt = name;
+  $("vname").textContent = name;
+  $("vdl").href = publicUrl(file.name, { download: name });
+  $("vprev").hidden = $("vnext").hidden = viewerList.length < 2;
+  $("vmeta").textContent = `${viewerIndex + 1} of ${viewerList.length}, ${sizeText(file.metadata?.size || 0)}, ` +
+    new Date(file.created_at).toLocaleString([], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+const step = d => { viewerIndex = (viewerIndex + d + viewerList.length) % viewerList.length; paintViewer(); };
+$("vprev").onclick = () => step(-1);
+$("vnext").onclick = () => step(1);
+$("vclose").onclick = () => $("viewer").close();
+$("vcopy").onclick = () => viewerList[viewerIndex] && copyFile(publicUrl(viewerList[viewerIndex].name), true);
+$("vdelete").onclick = async () => {
+  const file = viewerList[viewerIndex];
+  if (!file || !(await deleteFile(file.name))) return;
+  viewerList.splice(viewerIndex, 1);
+  viewerIndex = Math.min(viewerIndex, viewerList.length - 1);
+  paintViewer();
+};
+$("viewer").addEventListener("click", e => { if (e.target === $("viewer")) $("viewer").close(); });
+$("viewer").addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" && viewerList.length > 1) step(-1);
+  if (e.key === "ArrowRight" && viewerList.length > 1) step(1);
+});
+$("viewer").addEventListener("close", () => $("vimg").removeAttribute("src"));
+
+// ----- controls -----
 $("mediaTab").onclick = openMedia;
-$("mediaRefresh").onclick = refreshMedia;
+$("mediaRefresh").onclick = () => refreshMedia();
 $("more").onclick = () => { mediaLimit += PAGE; refreshMedia(); };
-for (const [button, input] of [["photo", "photoInput"], ["doc", "docInput"]]) {
-  $(button).onclick = () => $(input).click();
+for (const chip of document.querySelectorAll("[data-filter]")) {
+  chip.onclick = () => {
+    filter = chip.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+    renderGallery();
+  };
+}
+$("search").addEventListener("input", () => { query = $("search").value.trim().toLowerCase(); renderGallery(); });
+for (const [trigger, input] of [["photo", "photoInput"], ["doc", "docInput"]]) {
+  $(trigger).onclick = () => $(input).click();
   $(input).onchange = () => { addFiles([...$(input).files]); $(input).value = ""; };
 }
 
-// Ctrl+V while the Media tab is open
+// Ctrl+V: a screenshot or file on the clipboard goes to Media from any tab.
+// Plain text is left alone so normal pasting keeps working.
 document.addEventListener("paste", e => {
-  if (!mediaOpen) return;
   const files = [...(e.clipboardData?.files || [])];
-  if (!files.length) return setMedia("Nothing to upload: the clipboard has no image or file", "err");
+  const inField = e.target.closest?.("input, textarea");
+  if (!files.length) {
+    if (mediaOpen && !inField) setMedia("Nothing to upload: the clipboard has no image or file", "err");
+    return;
+  }
+  if (!mediaOpen && e.clipboardData.getData("text/plain")) return; // e.g. cells copied from a spreadsheet
   e.preventDefault();
+  if (!mediaOpen) openMedia();
   const stamp = new Date().toLocaleString("sv").replace(/\D/g, "");
   addFiles(files.map((f, i) => f.name && f.name !== "image.png" ? f
     : new File([f], `screenshot-${stamp}${i || ""}.png`, { type: f.type })));
 });
 
-// Drag and drop while the Media tab is open
-const draggingFiles = e => mediaOpen && [...(e.dataTransfer?.types || [])].includes("Files");
-addEventListener("dragover", e => {
-  if (!draggingFiles(e)) return;
-  e.preventDefault();
-  $("media").classList.add("dragging");
+// Dragging files over the page shows a drop target; dropping on any tab opens Media and uploads.
+let dragDepth = 0;
+const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
+const endDrag = () => { dragDepth = 0; $("drop").hidden = true; document.body.classList.remove("dragging"); };
+addEventListener("dragenter", e => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
+  $("drop").hidden = false;
+  document.body.classList.add("dragging");
 });
-addEventListener("dragleave", e => { if (!e.relatedTarget) $("media").classList.remove("dragging"); });
+addEventListener("dragover", e => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener("dragleave", e => {
+  if (!hasFiles(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) endDrag();
+});
 addEventListener("drop", e => {
-  if (!draggingFiles(e)) return;
+  if (!hasFiles(e)) return;
   e.preventDefault();
-  $("media").classList.remove("dragging");
-  addFiles([...e.dataTransfer.files]);
+  endDrag();
+  const files = [...e.dataTransfer.files];
+  if (!mediaOpen) openMedia();
+  addFiles(files);
 });
 addEventListener("beforeunload", e => { if (uploading) e.preventDefault(); });
+
+// Every 15 seconds while the page is open, quietly check for changes made on another device.
+setInterval(() => {
+  if (document.visibilityState !== "visible" || !navigator.onLine || uploading) return;
+  if (mediaOpen) refreshMedia(true); else pull(active, false, true);
+}, 15000);
 
 const startInMedia = location.hash === "#media";
 select(active);
