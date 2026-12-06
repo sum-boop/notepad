@@ -156,12 +156,12 @@
   <section id="media" aria-label="Media" hidden>
     <div class="media-bar">
       <button id="photo">Upload / Take Photo</button>
-      <button id="doc">Upload PDF / Doc</button>
+      <button id="doc">Upload any file</button>
       <button id="mediaRefresh">Refresh</button>
     </div>
     <input id="photoInput" type="file" accept="image/*" multiple hidden>
-    <input id="docInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" multiple hidden>
-    <p class="hint">Paste a screenshot with Ctrl+V, or drag files here. Up to 20 MB each.</p>
+    <input id="docInput" type="file" multiple hidden>
+    <p class="hint">Paste a screenshot with Ctrl+V, or drag files here. Any file type, up to 50 MB each.</p>
     <progress id="busy" aria-label="Uploading" hidden></progress>
     <div class="scroll">
       <p id="empty" hidden></p>
@@ -390,7 +390,7 @@ addEventListener("focus", () => sync());
 
 // ===== Media: screenshots, images and documents in Supabase Storage =====
 const BUCKET = "media";
-const MAX_BYTES = 20 * 1024 * 1024; // same limit as the bucket
+const MAX_BYTES = 50 * 1024 * 1024; // the Supabase Free plan allows 50 MB per file
 const PAGE = 60;
 const TYPES = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
@@ -473,18 +473,19 @@ async function compress(file, type) {
 }
 
 async function uploadOne(file, progress) {
-  const ext = extension(file.name) || Object.keys(TYPES).find(k => TYPES[k] === file.type) || "";
-  const type = TYPES[ext];
-  if (!type) throw new Error("This file type is not supported");
+  // any file type is accepted; unknown ones are stored as plain binary
+  const ext = (extension(file.name) || Object.keys(TYPES).find(k => TYPES[k] === file.type) || "").replace(/[^a-z0-9]/g, "").slice(0, 12);
+  const type = TYPES[ext] || file.type || "application/octet-stream";
   setMedia(`Preparing ${progress}...`);
   const small = await compress(file, type);
   // the stored content type comes from the Blob itself, so set it here
   const body = small || file.slice(0, file.size, type);
-  if (body.size > MAX_BYTES) throw new Error(`Too large (${sizeText(body.size)}), limit is 20 MB`);
+  if (body.size > MAX_BYTES) throw new Error(`Too large (${sizeText(body.size)}), limit is 50 MB`);
   const base = file.name.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80) || "file";
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}_${base}.${small ? "jpg" : ext}`;
+  const finalExt = small ? "jpg" : ext;
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}_${base}${finalExt ? "." + finalExt : ""}`;
   setMedia(`Uploading ${progress} (${sizeText(body.size)})...`);
-  await storageCall(bucket().upload(path, body, { contentType: body.type, upsert: false }), 180);
+  await storageCall(bucket().upload(path, body, { contentType: body.type, upsert: false }), 900);
 }
 
 function addFiles(files) {
