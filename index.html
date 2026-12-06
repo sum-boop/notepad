@@ -84,7 +84,8 @@
 
   /* text toolbar */
   .toolbar { display: flex; gap: 6px; margin: 0 8px 8px; }
-  .toolbar .primary { flex: 1.5; min-height: 54px; border-radius: 16px; font-size: 16px; }
+  .toolbar .primary { flex: 1.6 1 0; gap: 6px; min-height: 54px; padding: 0 10px; border-radius: 16px; font-size: 15px; white-space: nowrap; }
+  @media (max-width: 359px) { .toolbar .primary { font-size: 14px; } }
   .toolbar .tool { flex: 1; flex-direction: column; gap: 4px; min-height: 54px; padding: 0 6px; border-radius: 16px; font-size: 11px; }
   .toolbar .danger-text { color: var(--bad); }
 
@@ -215,6 +216,24 @@
           background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(2px); pointer-events: none; }
   #drop .i { width: 48px; height: 48px; }
 
+  /* password lock */
+  #app { display: contents; }
+  #lock { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: var(--bg); overflow: auto; }
+  #lockForm { width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  #lockForm .avatar { width: 64px; height: 64px; font-size: 30px; }
+  #lockForm h2 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+  #lockForm p { margin: 0; font-size: 14px; color: var(--muted); }
+  .pw { width: 100%; display: flex; align-items: center; min-height: 54px; padding: 0 6px 0 20px; border: 1px solid var(--line); border-radius: 27px; }
+  .pw:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .pw input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 400 16px Roboto, Arial, system-ui, sans-serif; }
+  #pwToggle { min-height: 42px; padding: 0 14px; border-radius: 21px; color: var(--muted); }
+  #lockForm .primary { width: 100%; min-height: 54px; font-size: 16px; }
+  .keep { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .keep input { width: 18px; height: 18px; accent-color: var(--accent); }
+  #lockError { min-height: 18px; font-size: 13px; color: var(--bad); }
+  .shake { animation: shake .3s; }
+
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
   @keyframes pulse { 50% { opacity: .3; } }
   @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes fade { from { opacity: 0; } }
@@ -224,7 +243,7 @@
 
   @media (min-width: 640px) {
     .toolbar { margin: 0 12px 10px; }
-    .toolbar .primary { flex: 0 0 150px; min-height: 48px; border-radius: 24px; font-size: 14px; }
+    .toolbar .primary { flex: 0 0 150px; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 24px; font-size: 14px; }
     .toolbar .tool { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 24px; font-size: 14px; }
     .pill { max-width: 320px; }
     footer { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
@@ -261,8 +280,10 @@
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
 </svg>
 
+  <div id="app" inert>
   <header>
     <div class="avatar" aria-hidden="true">S</div>
     <div class="title">
@@ -271,6 +292,7 @@
     </div>
     <button id="syncpill" class="pill" data-state="idle"><span class="dot"></span><span id="status" role="status"></span></button>
     <button id="theme" class="icon-btn"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
+    <button id="lockBtn" class="icon-btn" aria-label="Lock" title="Lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></button>
   </header>
   <div class="toolbar" id="textbar">
     <button id="copy" class="primary"><svg class="i" aria-hidden="true"><use id="copyIcon" href="#i-copy"/></svg><span id="copyLabel">Copy all</span></button>
@@ -329,6 +351,7 @@
       <button id="mediaTab" title="Alt+4"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Media</span></button>
     </nav>
   </footer>
+  </div>
 
   <dialog id="confirm">
     <form method="dialog">
@@ -357,12 +380,34 @@
   </dialog>
   <div id="toasts" aria-live="polite" popover="manual"></div>
   <div id="drop" hidden><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Drop files to upload to Media</div>
+  <div id="lock">
+    <form id="lockForm">
+      <div class="avatar" aria-hidden="true">S</div>
+      <h2>SyncPad</h2>
+      <p>Enter the password to open your pad.</p>
+      <div class="pw" id="pwBox">
+        <input id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="button" id="pwToggle">Show</button>
+      </div>
+      <div id="lockError" role="alert"></div>
+      <button type="submit" class="primary">Unlock</button>
+      <label class="keep"><input type="checkbox" id="keep" checked> Keep me unlocked on this device</label>
+    </form>
+  </div>
 
 <script>
 const $ = id => document.getElementById(id);
 const editor = $("editor");
 const tabs = [...document.querySelectorAll("[data-slot]")];
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+// ===== Password lock =====
+// Only a salted SHA-256 of the password is stored here, never the password itself.
+// It keeps casual visitors out of the app screen. It does not protect the Supabase data.
+const PASS_SALT = "syncpad:";
+const PASS_HASH = "7c4b6d7a0a17e6ece0ab19256e9dbf7b23b53570b1d0cfffbe9d998eee29a9e1";
+const UNLOCK_KEY = "scratchpad-unlocked";
+let locked = true;
 
 function icon(name) {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -552,6 +597,7 @@ function save(slot) {
   const s = slots[slot];
   clearTimeout(s.timer);
   s.queue = s.queue.then(async () => {
+    if (locked) return;
     if (!db) return setStatus(slot, "Error: " + setupError, "err");
     const version = s.version;
     setStatus(slot, "Saving...");
@@ -576,6 +622,7 @@ function save(slot) {
 // force = true only when you tap Refresh and agree to discard unsaved text.
 // quiet = true is the background check: no "Loading" flicker, a toast only if another device changed something.
 async function pull(slot, force = false, quiet = false) {
+  if (locked) return;
   const s = slots[slot];
   await s.queue;
   if (!db) return setStatus(slot, "Error: " + setupError, "err");
@@ -688,6 +735,7 @@ $("copy").onclick = async () => {
 
 // Shortcuts: Ctrl/Cmd+S saves, Alt+1 to Alt+4 switch tabs
 addEventListener("keydown", e => {
+  if (locked) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!mediaOpen) save(active); }
   const m = /^Digit([1-4])$/.exec(e.code);
   if (e.altKey && m) { e.preventDefault(); m[1] === "4" ? openMedia() : select(tabs[m[1] - 1].dataset.slot); }
@@ -885,6 +933,7 @@ function skeletons() {
 }
 
 async function refreshMedia(quiet = false) {
+  if (locked) return;
   const request = ++listRequest;
   if (!quiet && !uploading) setMedia("Loading...");
   if (!mediaLoaded) $("gallery").replaceChildren(...skeletons());
@@ -1049,6 +1098,7 @@ for (const [trigger, input] of [["photo", "photoInput"], ["doc", "docInput"]]) {
 // Ctrl+V: a screenshot or file on the clipboard goes to Media from any tab.
 // Plain text is left alone so normal pasting keeps working.
 document.addEventListener("paste", e => {
+  if (locked) return;
   const files = [...(e.clipboardData?.files || [])];
   const inField = e.target.closest?.("input, textarea");
   if (!files.length) {
@@ -1068,7 +1118,7 @@ let dragDepth = 0;
 const hasFiles = e => [...(e.dataTransfer?.types || [])].includes("Files");
 const endDrag = () => { dragDepth = 0; $("drop").hidden = true; document.body.classList.remove("dragging"); };
 addEventListener("dragenter", e => {
-  if (!hasFiles(e)) return;
+  if (!hasFiles(e) || locked) return;
   dragDepth++;
   $("drop").hidden = false;
   document.body.classList.add("dragging");
@@ -1083,6 +1133,7 @@ addEventListener("drop", e => {
   if (!hasFiles(e)) return;
   e.preventDefault();
   endDrag();
+  if (locked) return;
   const files = [...e.dataTransfer.files];
   if (!mediaOpen) openMedia();
   addFiles(files);
@@ -1095,9 +1146,64 @@ setInterval(() => {
   if (mediaOpen) refreshMedia(true); else pull(active, false, true);
 }, 15000);
 
+// ----- password lock -----
+async function digest(text) {
+  if (!window.crypto?.subtle) throw new Error("The password check needs a secure (https) page");
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(PASS_SALT + text));
+  return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function setLocked(state) {
+  locked = state;
+  $("lock").hidden = !state;
+  $("app").inert = state;
+  if (!state) return;
+  document.querySelectorAll("dialog[open]").forEach(d => d.close());
+  $("pw").value = "";
+  $("pw").type = "password";
+  $("pwToggle").textContent = "Show";
+  $("lockError").textContent = "";
+  $("pw").focus();
+}
+
+function unlock(remember) {
+  try { remember ? localStorage.setItem(UNLOCK_KEY, PASS_HASH) : localStorage.removeItem(UNLOCK_KEY); } catch {}
+  setLocked(false);
+  retry(); // load the latest data now that the app is open
+}
+
+$("lockForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const typed = $("pw").value;
+  if (!typed) return;
+  try {
+    if (await digest(typed) === PASS_HASH) return unlock($("keep").checked);
+    $("lockError").textContent = "Wrong password. Try again.";
+  } catch (err) { $("lockError").textContent = err.message; }
+  $("pw").select();
+  const box = $("pwBox");
+  box.classList.remove("shake");
+  void box.offsetWidth;
+  box.classList.add("shake");
+});
+$("pwToggle").onclick = () => {
+  const show = $("pw").type === "password";
+  $("pw").type = show ? "text" : "password";
+  $("pwToggle").textContent = show ? "Hide" : "Show";
+  $("pw").focus();
+};
+$("lockBtn").onclick = () => {
+  try { localStorage.removeItem(UNLOCK_KEY); } catch {}
+  setLocked(true);
+};
+
 const startInMedia = location.hash === "#media";
 select(active);
 if (startInMedia) openMedia();
+let remembered = false;
+try { remembered = localStorage.getItem(UNLOCK_KEY) === PASS_HASH; } catch {}
+setLocked(!remembered);
+if (remembered) retry();
 </script>
 </body>
 </html>
