@@ -125,11 +125,29 @@
   #tabs { display: flex; }
   #tabs button { position: relative; flex: 1; flex-direction: column; gap: 3px; min-height: 58px; border-radius: 0;
                  font-size: 12px; color: var(--muted); }
+  @media (max-width: 400px) { #tabs button { font-size: 11px; padding: 0 2px; } }
   #tabs button.active { background: var(--tab); color: var(--accent); font-weight: 700; }
   #tabs button.active::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px;
                                 border-radius: 0 0 3px 3px; background: var(--accent); }
   #tabs button.unsaved::after { content: ""; position: absolute; top: 9px; right: calc(50% - 24px); width: 8px; height: 8px;
                                 border-radius: 50%; background: var(--warn); }
+  #tabs button.has-update::after { content: ""; position: absolute; top: 9px; right: calc(50% - 24px); width: 8px; height: 8px;
+                                   border-radius: 50%; background: var(--accent); }
+  #ghBar { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin: 0 8px 8px;
+           border: 1px solid var(--line); border-radius: 14px; background: var(--head); font-size: 12px; }
+  .gh-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .gh-select { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px;
+               background: var(--bg); color: var(--text); font: 500 12px "Roboto Mono", ui-monospace, monospace;
+               flex: 1 1 160px; max-width: 100%; }
+  .gh-info { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 140px; }
+  .gh-msg { color: var(--text); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gh-badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+              background: var(--tab); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .gh-files { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .gh-chip { flex: 0 0 auto; min-height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 16px;
+             background: var(--bg); color: var(--muted); font: 500 12px "Roboto Mono", ui-monospace, monospace; }
+  .gh-chip.active { background: var(--tab); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .gh-chip.changed::before { content: "● "; color: var(--accent); }
   .pane-in { animation: fade .16s ease-out; }
 
   /* media */
@@ -281,6 +299,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M18 8.5c0 4.5-6 3.5-12 7"/></symbol>
 </svg>
 
   <div id="app" inert>
@@ -299,6 +318,15 @@
     <button id="save" class="tool"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span>Save</span></button>
     <button id="pull" class="tool"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Refresh</span></button>
     <button id="clear" class="tool danger-text"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear</span></button>
+  </div>
+  <div id="ghBar" hidden>
+    <div class="gh-top">
+      <select id="ghRepoSelect" class="gh-select" aria-label="Repository" hidden></select>
+      <span id="ghBadge" class="gh-badge" hidden>Changed</span>
+      <span id="ghInfo" class="gh-info"></span>
+    </div>
+    <div id="ghMsg" class="gh-msg" hidden></div>
+    <div id="ghFiles" class="gh-files" hidden></div>
   </div>
   <div id="error" role="alert" hidden><span id="errtext"></span><button id="retry">Retry</button></div>
   <main id="sheet">
@@ -345,10 +373,11 @@
   <footer>
     <span id="count"></span>
     <nav id="tabs" aria-label="Slots">
-      <button data-slot="Script" title="Alt+1"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span>Script</span></button>
-      <button data-slot="Formula" title="Alt+2"><svg class="i" aria-hidden="true"><use href="#i-sigma"/></svg><span>Formula</span></button>
-      <button data-slot="Notes" title="Alt+3"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg><span>Notes</span></button>
-      <button id="mediaTab" title="Alt+4"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Media</span></button>
+      <button data-slot="GitHub" title="Alt+1"><svg class="i" aria-hidden="true"><use href="#i-branch"/></svg><span>GitHub</span></button>
+      <button data-slot="Script" title="Alt+2"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span>Script</span></button>
+      <button data-slot="Formula" title="Alt+3"><svg class="i" aria-hidden="true"><use href="#i-sigma"/></svg><span>Formula</span></button>
+      <button data-slot="Notes" title="Alt+4"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg><span>Notes</span></button>
+      <button id="mediaTab" title="Alt+5"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Media</span></button>
     </nav>
   </footer>
   </div>
@@ -574,19 +603,136 @@ function updateCount() {
   $("count").textContent = `${lines} ${lines === 1 ? "line" : "lines"}, ${chars} ${chars === 1 ? "character" : "characters"}`;
 }
 
+const GITHUB_SLOT = "GitHub";
 const hints = {
+  GitHub: "Push code from GitHub with sync-to-scratchpad.yml and it will appear here automatically.",
   Script: "Paste a script here. It saves by itself.",
   Formula: "Paste a formula here. It saves by itself.",
   Notes: "Write a note here. It saves by itself."
 };
 
-function show() {
-  editor.placeholder = hints[active];
-  editor.value = slots[active].text;
+function ghPref(k, fb = "") { try { return localStorage.getItem(k) ?? fb; } catch { return fb; } }
+function setGhPref(k, v) { try { localStorage.setItem(k, v); } catch {} }
+let ghData = null, ghRepo = ghPref("syncpad-gh-repo"), ghFile = ghPref("syncpad-gh-file"), ghRawMode = false;
+
+function parseGitHubPayload(raw) {
+  if (!raw || !raw.trim()) return null;
+  try {
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj === "object" && obj.repos && typeof obj.repos === "object") return obj;
+    if (obj && typeof obj === "object" && obj.files && typeof obj.files === "object") {
+      const name = obj.repo || "Repository";
+      return { version: 1, latest_repo: name, updated_at: obj.updated_at || "", repos: { [name]: obj } };
+    }
+  } catch {}
+  return null;
+}
+
+function getGhEntry() {
+  if (!ghData?.repos) return null;
+  const names = Object.keys(ghData.repos);
+  if (!names.length) return null;
+  if (!ghRepo || !ghData.repos[ghRepo]) {
+    ghRepo = (ghData.latest_repo && ghData.repos[ghData.latest_repo]) ? ghData.latest_repo : names[0];
+    setGhPref("syncpad-gh-repo", ghRepo);
+  }
+  return ghData.repos[ghRepo];
+}
+
+function orderedGhFiles(entry) {
+  const changed = new Set(entry?.changed_files || []);
+  return Object.keys(entry?.files || {}).sort((a, b) => {
+    const ac = changed.has(a) ? 0 : 1, bc = changed.has(b) ? 0 : 1;
+    return ac !== bc ? ac - bc : a.localeCompare(b);
+  });
+}
+
+function renderGitHub() {
+  const isGH = active === GITHUB_SLOT && !mediaOpen;
+  $("ghBar").hidden = !isGH;
+  if (!isGH) {
+    editor.readOnly = false;
+    $("save").hidden = $("clear").hidden = false;
+    return;
+  }
+  const raw = slots[GITHUB_SLOT].text;
+  ghData = parseGitHubPayload(raw);
+  if (!ghData) {
+    ghRawMode = Boolean(raw.trim());
+    editor.readOnly = false;
+    $("save").hidden = $("clear").hidden = false;
+    $("ghRepoSelect").hidden = $("ghBadge").hidden = $("ghMsg").hidden = $("ghFiles").hidden = true;
+    $("ghInfo").textContent = ghRawMode ? "Raw text in GitHub slot" : "No GitHub push yet — run the sync workflow from your repo.";
+    editor.value = raw;
+    updateCount();
+    updateCaret();
+    return;
+  }
+  ghRawMode = false;
+  editor.readOnly = true;
+  $("save").hidden = $("clear").hidden = true;
+
+  const repoNames = Object.keys(ghData.repos);
+  const entry = getGhEntry();
+  const sel = $("ghRepoSelect");
+  if (repoNames.length > 1) {
+    sel.innerHTML = "";
+    repoNames
+      .sort((a, b) => (ghData.repos[b].updated_at || "").localeCompare(ghData.repos[a].updated_at || ""))
+      .forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name; opt.textContent = name;
+        sel.appendChild(opt);
+      });
+    sel.value = ghRepo;
+    sel.hidden = false;
+  } else sel.hidden = true;
+
+  const changedSet = new Set(entry?.changed_files || []);
+  const files = orderedGhFiles(entry);
+  if (!ghFile || !entry?.files?.[ghFile]) {
+    ghFile = files[0] || "";
+    setGhPref("syncpad-gh-file", ghFile);
+  }
+
+  const branch = entry?.branch || "";
+  const commit = entry?.commit ? ` @ ${String(entry.commit).slice(0, 7)}` : "";
+  const when = entry?.updated_at ? ` · ${clock(entry.updated_at)}` : "";
+  $("ghInfo").textContent = `${repoNames.length > 1 ? "" : ghRepo + " · "}${branch}${commit}${when}`;
+  $("ghBadge").hidden = !(changedSet.size > 0 && changedSet.has(ghFile));
+  $("ghMsg").hidden = !entry?.message;
+  $("ghMsg").textContent = entry?.message || "";
+
+  const chips = $("ghFiles");
+  chips.innerHTML = "";
+  files.forEach(f => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "gh-chip" + (f === ghFile ? " active" : "") + (changedSet.has(f) ? " changed" : "");
+    b.textContent = f;
+    b.onclick = () => { ghFile = f; setGhPref("syncpad-gh-file", ghFile); renderGitHub(); };
+    chips.appendChild(b);
+  });
+  chips.hidden = files.length === 0;
+
+  editor.value = ghFile ? (entry?.files?.[ghFile] ?? "") : "";
   editor.scrollTop = editor.scrollLeft = 0;
-  editor.setSelectionRange(0, 0);
   updateCount();
   updateCaret();
+}
+
+function show() {
+  editor.placeholder = hints[active];
+  if (active === GITHUB_SLOT) {
+    renderGitHub();
+  } else {
+    renderGitHub();
+    editor.value = slots[active].text;
+    editor.scrollTop = editor.scrollLeft = 0;
+    editor.setSelectionRange(0, 0);
+    updateCount();
+    updateCaret();
+  }
   setStatus(active, ...slots[active].status);
 }
 
@@ -594,6 +740,7 @@ const clock = t => new Date(t).toLocaleTimeString();
 
 // Saves run one after another per slot, so an older save can never land after a newer one.
 function save(slot) {
+  if (slot === GITHUB_SLOT && !ghRawMode) return;
   const s = slots[slot];
   clearTimeout(s.timer);
   s.queue = s.queue.then(async () => {
@@ -626,7 +773,7 @@ async function pull(slot, force = false, quiet = false) {
   const s = slots[slot];
   await s.queue;
   if (!db) return setStatus(slot, "Error: " + setupError, "err");
-  if (s.dirty && !force) return quiet ? undefined : setStatus(slot, "Unsaved on this device: tap Save or Refresh", "err");
+  if (slot !== GITHUB_SLOT && s.dirty && !force) return quiet ? undefined : setStatus(slot, "Unsaved on this device: tap Save or Refresh", "err");
   const version = s.version;
   if (!quiet) setStatus(slot, "Loading...");
   try {
@@ -640,10 +787,25 @@ async function pull(slot, force = false, quiet = false) {
     clearTimeout(s.timer);
     s.text = next;
     s.dirty = false;
-    writeDraft(slot, null);
-    if (slot === active && !mediaOpen && editor.value !== s.text) { editor.value = s.text; updateCount(); updateCaret(); }
+    if (slot !== GITHUB_SLOT) writeDraft(slot, null);
+    if (slot === GITHUB_SLOT && changed) {
+      const parsed = parseGitHubPayload(next);
+      if (parsed?.latest_repo) {
+        ghRepo = parsed.latest_repo;
+        setGhPref("syncpad-gh-repo", ghRepo);
+        const cf = parsed.repos?.[ghRepo]?.changed_files;
+        if (Array.isArray(cf) && cf.length) { ghFile = cf[0]; setGhPref("syncpad-gh-file", ghFile); }
+      }
+    }
+    if (slot === active && !mediaOpen) {
+      if (slot === GITHUB_SLOT) renderGitHub();
+      else if (editor.value !== s.text) { editor.value = s.text; updateCount(); updateCaret(); }
+    } else if (changed && slot === GITHUB_SLOT) {
+      const btn = tabs.find(b => b.dataset.slot === GITHUB_SLOT);
+      btn?.classList.add("has-update");
+    }
     setStatus(slot, data ? "Synced, saved " + clock(data.updated_at) : "No cloud data for this slot yet", "ok");
-    if (quiet && changed) toast(`${slot} updated from another device`);
+    if (quiet && changed) toast(`${slot} updated from ${slot === GITHUB_SLOT ? "GitHub" : "another device"}`);
   } catch (e) {
     if (!quiet || navigator.onLine) setStatus(slot, "Load failed: " + describe(e), "err");
   }
@@ -651,6 +813,7 @@ async function pull(slot, force = false, quiet = false) {
 
 function edited() {
   const slot = active, s = slots[slot];
+  if (slot === GITHUB_SLOT && !ghRawMode) return;
   s.text = editor.value;
   s.dirty = true;
   s.version++;
@@ -681,10 +844,13 @@ function replay(el) {
 }
 
 function select(slot) {
-  if (slot !== active && slots[active].dirty) save(active);
+  if (slot !== active && active !== GITHUB_SLOT && slots[active].dirty) save(active);
   active = slot;
   showMedia(false);
-  tabs.forEach(b => b.classList.toggle("active", b.dataset.slot === slot));
+  tabs.forEach(b => {
+    b.classList.toggle("active", b.dataset.slot === slot);
+    if (b.dataset.slot === slot) b.classList.remove("has-update");
+  });
   show();
   replay($("sheet"));
   pull(slot);
@@ -692,14 +858,22 @@ function select(slot) {
 
 editor.addEventListener("input", edited);
 tabs.forEach(b => b.onclick = () => select(b.dataset.slot));
+$("ghRepoSelect").onchange = e => {
+  ghRepo = e.target.value;
+  ghFile = "";
+  setGhPref("syncpad-gh-repo", ghRepo);
+  setGhPref("syncpad-gh-file", ghFile);
+  renderGitHub();
+};
 $("save").onclick = () => save(active);
 $("pull").onclick = async () => {
-  const slot = active, dirty = slots[slot].dirty;
+  const slot = active, dirty = slot !== GITHUB_SLOT && slots[slot].dirty;
   if (dirty && !(await ask("Discard unsaved text?", "This replaces what you typed here with the cloud copy.", "Discard", true))) return;
   clearTimeout(slots[slot].timer);
   pull(slot, dirty);
 };
 $("clear").onclick = () => {
+  if (active === GITHUB_SLOT && !ghRawMode) return;
   const slot = active, before = slots[slot].text;
   if (!before) return toast(`${slot} is already empty`);
   setText(slot, "");
@@ -709,7 +883,7 @@ $("clear").onclick = () => {
 // The pill doubles as a retry button.
 function retry() {
   if (mediaOpen) return refreshMedia();
-  if (slots[active].dirty) save(active); else pull(active);
+  if (active !== GITHUB_SLOT && slots[active].dirty) save(active); else pull(active);
 }
 $("syncpill").onclick = retry;
 $("retry").onclick = retry;
@@ -723,22 +897,35 @@ function flashCopy(label, iconName) {
 }
 $("copy").onclick = async () => {
   if (!editor.value) return toast("Nothing to copy yet");
-  try {
-    await navigator.clipboard.writeText(editor.value);
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(editor.value); ok = true; } catch {}
+  }
+  if (!ok) {
+    const prevRO = editor.readOnly;
+    editor.readOnly = false;
+    editor.focus();
+    editor.select();
+    editor.setSelectionRange(0, editor.value.length);
+    try { ok = document.execCommand("copy"); } catch {}
+    editor.readOnly = prevRO;
+    window.getSelection?.().removeAllRanges();
+  }
+  if (ok) {
     flashCopy("Copied!", "check");
     buzz();
-  } catch {
+  } else {
     flashCopy("Copy failed", "copy");
     toast("Copy failed. Select the text and copy it by hand.", { type: "err" });
   }
 };
 
-// Shortcuts: Ctrl/Cmd+S saves, Alt+1 to Alt+4 switch tabs
+// Shortcuts: Ctrl/Cmd+S saves, Alt+1 to Alt+5 switch tabs
 addEventListener("keydown", e => {
   if (locked) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!mediaOpen) save(active); }
-  const m = /^Digit([1-4])$/.exec(e.code);
-  if (e.altKey && m) { e.preventDefault(); m[1] === "4" ? openMedia() : select(tabs[m[1] - 1].dataset.slot); }
+  const m = /^Digit([1-5])$/.exec(e.code);
+  if (e.altKey && m) { e.preventDefault(); m[1] === "5" ? openMedia() : select(tabs[m[1] - 1].dataset.slot); }
 });
 // Save when leaving the app, pull fresh text when coming back
 document.addEventListener("visibilitychange", () => {
@@ -799,6 +986,7 @@ function showMedia(open) {
   mediaOpen = open;
   $("media").hidden = !open;
   $("textbar").hidden = $("sheet").hidden = open;
+  if (open) $("ghBar").hidden = true;
   $("mediaTab").classList.toggle("active", open);
   history.replaceState(null, "", open ? "#media" : location.pathname + location.search);
   if (!open) return updateCount();
@@ -1140,11 +1328,23 @@ addEventListener("drop", e => {
 });
 addEventListener("beforeunload", e => { if (uploading) e.preventDefault(); });
 
-// Every 15 seconds while the page is open, quietly check for changes made on another device.
+// Every 15 seconds while the page is open, quietly check for changes made on another device or GitHub.
 setInterval(() => {
-  if (document.visibilityState !== "visible" || !navigator.onLine || uploading) return;
+  if (document.visibilityState !== "visible" || !navigator.onLine || uploading || locked) return;
   if (mediaOpen) refreshMedia(true); else pull(active, false, true);
+  if (active !== GITHUB_SLOT) pull(GITHUB_SLOT, false, true);
 }, 15000);
+
+// Instant updates via Supabase Realtime (falls back gracefully to the 15s interval above if disabled/blocked).
+if (db && typeof db.channel === "function") {
+  db.channel("syncpad-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "scratchpad" }, payload => {
+      if (locked) return;
+      const slot = payload.new?.slot_name;
+      if (slot && slots[slot]) pull(slot, false, true);
+    })
+    .subscribe();
+}
 
 // ----- password lock -----
 async function digest(text) {
