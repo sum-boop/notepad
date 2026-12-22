@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>SyncPad by Sumit</title>
+<meta name="description" content="Synced scratchpad and media uploader backed by Supabase.">
+<meta property="og:title" content="SyncPad by Sumit">
+<meta property="og:description" content="Synced scratchpad and media uploader backed by Supabase.">
 <script>
   // Show any script crash on screen, including a typo in the settings below
   addEventListener("error", e => {
@@ -68,7 +71,8 @@
   /* header */
   header { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 8px 8px 12px; }
   .avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-            background: var(--accent); color: var(--on-accent); font-size: 20px; font-weight: 700; }
+            background: var(--accent); color: var(--on-accent); font-size: 20px; font-weight: 700;
+            user-select: none; -webkit-user-select: none; touch-action: manipulation; }
   .title { flex: none; }
   h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
   .owner { margin: 0; font-size: 13px; font-weight: 500; color: var(--accent); }
@@ -304,7 +308,7 @@
 
   <div id="app" inert>
   <header>
-    <div class="avatar" aria-hidden="true">S</div>
+    <div class="avatar" id="headerAvatar" aria-hidden="true">S</div>
     <div class="title">
       <h1>SyncPad</h1>
       <p class="owner">by Sumit</p>
@@ -373,11 +377,10 @@
   <footer>
     <span id="count"></span>
     <nav id="tabs" aria-label="Slots">
-      <button data-slot="GitHub" title="Alt+1"><svg class="i" aria-hidden="true"><use href="#i-branch"/></svg><span>GitHub</span></button>
-      <button data-slot="Script" title="Alt+2"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span>Script</span></button>
-      <button data-slot="Formula" title="Alt+3"><svg class="i" aria-hidden="true"><use href="#i-sigma"/></svg><span>Formula</span></button>
-      <button data-slot="Notes" title="Alt+4"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg><span>Notes</span></button>
-      <button id="mediaTab" title="Alt+5"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Media</span></button>
+      <button data-slot="Script" title="Alt+1"><svg class="i" aria-hidden="true"><use href="#i-code"/></svg><span>Script</span></button>
+      <button data-slot="Formula" title="Alt+2"><svg class="i" aria-hidden="true"><use href="#i-sigma"/></svg><span>Formula</span></button>
+      <button data-slot="Notes" title="Alt+3"><svg class="i" aria-hidden="true"><use href="#i-note"/></svg><span>Notes</span></button>
+      <button id="mediaTab" title="Alt+4"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><span>Media</span></button>
     </nav>
   </footer>
   </div>
@@ -529,6 +532,9 @@ for (const { dataset: { slot } } of tabs) {
   slots[slot] = { text: draft ?? "", dirty: draft !== null, version: 0, timer: null,
                   queue: Promise.resolve(), status: ["", ""] };
 }
+// Keep the hidden GitHub slot initialized without showing a tab or reading local drafts.
+slots["GitHub"] = { text: "", dirty: false, version: 0, timer: null,
+                    queue: Promise.resolve(), status: ["", ""] };
 let active = "Script";
 let mediaOpen = false;
 
@@ -800,12 +806,11 @@ async function pull(slot, force = false, quiet = false) {
     if (slot === active && !mediaOpen) {
       if (slot === GITHUB_SLOT) renderGitHub();
       else if (editor.value !== s.text) { editor.value = s.text; updateCount(); updateCaret(); }
-    } else if (changed && slot === GITHUB_SLOT) {
-      const btn = tabs.find(b => b.dataset.slot === GITHUB_SLOT);
-      btn?.classList.add("has-update");
     }
     setStatus(slot, data ? "Synced, saved " + clock(data.updated_at) : "No cloud data for this slot yet", "ok");
-    if (quiet && changed) toast(`${slot} updated from ${slot === GITHUB_SLOT ? "GitHub" : "another device"}`);
+    if (quiet && changed && (slot !== GITHUB_SLOT || active === GITHUB_SLOT)) {
+      toast(`${slot} updated from ${slot === GITHUB_SLOT ? "GitHub" : "another device"}`);
+    }
   } catch (e) {
     if (!quiet || navigator.onLine) setStatus(slot, "Load failed: " + describe(e), "err");
   }
@@ -920,12 +925,38 @@ $("copy").onclick = async () => {
   }
 };
 
-// Shortcuts: Ctrl/Cmd+S saves, Alt+1 to Alt+5 switch tabs
+// Shortcuts: Ctrl/Cmd+S saves, Alt+1 to Alt+4 switch tabs
 addEventListener("keydown", e => {
   if (locked) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!mediaOpen) save(active); }
-  const m = /^Digit([1-5])$/.exec(e.code);
-  if (e.altKey && m) { e.preventDefault(); m[1] === "5" ? openMedia() : select(tabs[m[1] - 1].dataset.slot); }
+  const m = /^Digit([1-4])$/.exec(e.code);
+  if (e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && m) {
+    e.preventDefault();
+    m[1] === "4" ? openMedia() : select(tabs[m[1] - 1].dataset.slot);
+  }
+  if (e.altKey && e.shiftKey && e.code === "KeyG") {
+    e.preventDefault();
+    toggleHiddenGitHub();
+  }
+});
+
+// Secret access: 5 rapid taps/clicks on the header "S" avatar toggles the hidden GitHub view
+let avatarTaps = 0, avatarTimer = 0;
+function toggleHiddenGitHub() {
+  if (locked) return;
+  if (active === GITHUB_SLOT && !mediaOpen) select("Script");
+  else select(GITHUB_SLOT);
+}
+$("headerAvatar").addEventListener("click", () => {
+  if (locked) return;
+  avatarTaps++;
+  clearTimeout(avatarTimer);
+  if (avatarTaps >= 5) {
+    avatarTaps = 0;
+    toggleHiddenGitHub();
+    return;
+  }
+  avatarTimer = setTimeout(() => { avatarTaps = 0; }, 1800);
 });
 // Save when leaving the app, pull fresh text when coming back
 document.addEventListener("visibilitychange", () => {
@@ -1328,11 +1359,10 @@ addEventListener("drop", e => {
 });
 addEventListener("beforeunload", e => { if (uploading) e.preventDefault(); });
 
-// Every 15 seconds while the page is open, quietly check for changes made on another device or GitHub.
+// Every 15 seconds while the page is open, quietly check for changes made on another device.
 setInterval(() => {
   if (document.visibilityState !== "visible" || !navigator.onLine || uploading || locked) return;
   if (mediaOpen) refreshMedia(true); else pull(active, false, true);
-  if (active !== GITHUB_SLOT) pull(GITHUB_SLOT, false, true);
 }, 15000);
 
 // Instant updates via Supabase Realtime (falls back gracefully to the 15s interval above if disabled/blocked).
@@ -1341,6 +1371,7 @@ if (db && typeof db.channel === "function") {
     .on("postgres_changes", { event: "*", schema: "public", table: "scratchpad" }, payload => {
       if (locked) return;
       const slot = payload.new?.slot_name;
+      if (slot === GITHUB_SLOT && active !== GITHUB_SLOT) return;
       if (slot && slots[slot]) pull(slot, false, true);
     })
     .subscribe();
@@ -1358,6 +1389,12 @@ function setLocked(state) {
   $("lock").hidden = !state;
   $("app").inert = state;
   if (!state) return;
+  if (active === GITHUB_SLOT) {
+    active = "Script";
+    showMedia(false);
+    tabs.forEach(b => b.classList.toggle("active", b.dataset.slot === "Script"));
+    show();
+  }
   document.querySelectorAll("dialog[open]").forEach(d => d.close());
   $("pw").value = "";
   $("pw").type = "password";
