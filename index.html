@@ -147,9 +147,23 @@
   .gh-msg { color: var(--text); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gh-badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
               background: var(--tab); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .gh-search-row { display: flex; align-items: center; gap: 6px; }
+  .gh-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px;
+               border: 1px solid var(--line); border-radius: 17px; background: var(--bg); color: var(--muted); }
+  .gh-search:focus-within { border-color: var(--accent); }
+  .gh-search .i { width: 15px; height: 15px; }
+  #ghSearch { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text);
+              font: 400 13px "Roboto Mono", ui-monospace, monospace; }
+  .gh-file-count { flex: none; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .gh-all-btn { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px;
+                background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .gh-all-btn[aria-pressed="true"] { background: var(--tab); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .gh-no-files { color: var(--muted); font-size: 12px; padding: 4px 2px; }
   .gh-files { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .gh-files.expanded { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 36vh; }
   .gh-chip { flex: 0 0 auto; min-height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 16px;
              background: var(--bg); color: var(--muted); font: 500 12px "Roboto Mono", ui-monospace, monospace; }
+  .gh-chip-repo { opacity: .68; font-weight: 400; }
   .gh-chip.active { background: var(--tab); border-color: var(--accent); color: var(--accent); font-weight: 700; }
   .gh-chip.changed::before { content: "● "; color: var(--accent); }
   .pane-in { animation: fade .16s ease-out; }
@@ -330,6 +344,15 @@
       <span id="ghInfo" class="gh-info"></span>
     </div>
     <div id="ghMsg" class="gh-msg" hidden></div>
+    <div class="gh-search-row" id="ghSearchWrap" hidden>
+      <label class="gh-search">
+        <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="ghSearch" type="search" placeholder="Search files" aria-label="Search GitHub files"
+               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <span id="ghFileCount" class="gh-file-count"></span>
+      </label>
+      <button id="ghShowAll" type="button" class="gh-all-btn" aria-pressed="false" title="Show all files">All files</button>
+    </div>
     <div id="ghFiles" class="gh-files" hidden></div>
   </div>
   <div id="error" role="alert" hidden><span id="errtext"></span><button id="retry">Retry</button></div>
@@ -653,6 +676,82 @@ function orderedGhFiles(entry) {
   });
 }
 
+const GH_ALL_VALUE = "__all__";
+let ghQuery = "", ghAllRepos = false, ghShowAll = false;
+
+function getGhFileItems() {
+  if (!ghData?.repos) return [];
+  const repoNames = Object.keys(ghData.repos);
+  if (ghAllRepos && repoNames.length > 1) {
+    const items = [];
+    repoNames
+      .sort((a, b) => (ghData.repos[b].updated_at || "").localeCompare(ghData.repos[a].updated_at || ""))
+      .forEach(repo => {
+        const entry = ghData.repos[repo];
+        const changedSet = new Set(entry?.changed_files || []);
+        orderedGhFiles(entry).forEach(file => {
+          items.push({ repo, file, changed: changedSet.has(file) });
+        });
+      });
+    items.sort((a, b) => {
+      if (a.changed !== b.changed) return a.changed ? -1 : 1;
+      const rc = a.repo.localeCompare(b.repo);
+      return rc !== 0 ? rc : a.file.localeCompare(b.file);
+    });
+    return items;
+  }
+  const entry = getGhEntry();
+  if (!entry) return [];
+  const changedSet = new Set(entry?.changed_files || []);
+  return orderedGhFiles(entry).map(file => ({ repo: ghRepo, file, changed: changedSet.has(file) }));
+}
+
+function renderGhFiles() {
+  const showAllRepos = ghAllRepos && ghData?.repos && Object.keys(ghData.repos).length > 1;
+  const items = getGhFileItems();
+  const filtered = ghQuery
+    ? items.filter(it => (showAllRepos ? `${it.repo}/${it.file}` : it.file).toLowerCase().includes(ghQuery))
+    : items;
+  const chips = $("ghFiles");
+  chips.innerHTML = "";
+  chips.classList.toggle("expanded", ghShowAll);
+  if (filtered.length) {
+    filtered.forEach(it => {
+      const b = document.createElement("button");
+      b.type = "button";
+      const isCurrent = it.repo === ghRepo && it.file === ghFile;
+      b.className = "gh-chip" + (isCurrent ? " active" : "") + (it.changed ? " changed" : "");
+      if (showAllRepos) {
+        const prefix = document.createElement("span");
+        prefix.className = "gh-chip-repo";
+        prefix.textContent = it.repo + " / ";
+        b.append(prefix, document.createTextNode(it.file));
+      } else {
+        b.textContent = it.file;
+      }
+      b.onclick = () => {
+        ghRepo = it.repo;
+        ghFile = it.file;
+        setGhPref("syncpad-gh-repo", ghRepo);
+        setGhPref("syncpad-gh-file", ghFile);
+        renderGitHub();
+      };
+      chips.appendChild(b);
+    });
+  } else if (items.length) {
+    const empty = document.createElement("span");
+    empty.className = "gh-no-files";
+    empty.textContent = "No matching files";
+    chips.appendChild(empty);
+  }
+  chips.hidden = items.length === 0;
+  $("ghSearchWrap").hidden = items.length === 0;
+  $("ghSearch").placeholder = showAllRepos ? "Search all repos' files" : "Search files";
+  $("ghFileCount").textContent = ghQuery ? `${filtered.length} / ${items.length}` : (items.length ? String(items.length) : "");
+  $("ghShowAll").setAttribute("aria-pressed", String(ghShowAll));
+  $("ghShowAll").textContent = ghShowAll ? "Compact" : `All (${items.length})`;
+}
+
 function renderGitHub() {
   const isGH = active === GITHUB_SLOT && !mediaOpen;
   $("ghBar").hidden = !isGH;
@@ -667,7 +766,7 @@ function renderGitHub() {
     ghRawMode = Boolean(raw.trim());
     editor.readOnly = false;
     $("save").hidden = $("clear").hidden = false;
-    $("ghRepoSelect").hidden = $("ghBadge").hidden = $("ghMsg").hidden = $("ghFiles").hidden = true;
+    $("ghRepoSelect").hidden = $("ghBadge").hidden = $("ghMsg").hidden = $("ghSearchWrap").hidden = $("ghFiles").hidden = true;
     $("ghInfo").textContent = ghRawMode ? "Raw text in GitHub slot" : "No GitHub push yet — run the sync workflow from your repo.";
     editor.value = raw;
     updateCount();
@@ -679,10 +778,16 @@ function renderGitHub() {
   $("save").hidden = $("clear").hidden = true;
 
   const repoNames = Object.keys(ghData.repos);
+  if (repoNames.length <= 1) ghAllRepos = false;
   const entry = getGhEntry();
   const sel = $("ghRepoSelect");
   if (repoNames.length > 1) {
+    const totalAll = repoNames.reduce((sum, name) => sum + Object.keys(ghData.repos[name]?.files || {}).length, 0);
     sel.innerHTML = "";
+    const allOpt = document.createElement("option");
+    allOpt.value = GH_ALL_VALUE;
+    allOpt.textContent = `All repos (${totalAll} files)`;
+    sel.appendChild(allOpt);
     repoNames
       .sort((a, b) => (ghData.repos[b].updated_at || "").localeCompare(ghData.repos[a].updated_at || ""))
       .forEach(name => {
@@ -690,7 +795,7 @@ function renderGitHub() {
         opt.value = name; opt.textContent = name;
         sel.appendChild(opt);
       });
-    sel.value = ghRepo;
+    sel.value = ghAllRepos ? GH_ALL_VALUE : ghRepo;
     sel.hidden = false;
   } else sel.hidden = true;
 
@@ -704,22 +809,12 @@ function renderGitHub() {
   const branch = entry?.branch || "";
   const commit = entry?.commit ? ` @ ${String(entry.commit).slice(0, 7)}` : "";
   const when = entry?.updated_at ? ` · ${clock(entry.updated_at)}` : "";
-  $("ghInfo").textContent = `${repoNames.length > 1 ? "" : ghRepo + " · "}${branch}${commit}${when}`;
+  $("ghInfo").textContent = `${repoNames.length > 1 && !ghAllRepos ? "" : ghRepo + " · "}${branch}${commit}${when}`;
   $("ghBadge").hidden = !(changedSet.size > 0 && changedSet.has(ghFile));
   $("ghMsg").hidden = !entry?.message;
   $("ghMsg").textContent = entry?.message || "";
 
-  const chips = $("ghFiles");
-  chips.innerHTML = "";
-  files.forEach(f => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "gh-chip" + (f === ghFile ? " active" : "") + (changedSet.has(f) ? " changed" : "");
-    b.textContent = f;
-    b.onclick = () => { ghFile = f; setGhPref("syncpad-gh-file", ghFile); renderGitHub(); };
-    chips.appendChild(b);
-  });
-  chips.hidden = files.length === 0;
+  renderGhFiles();
 
   editor.value = ghFile ? (entry?.files?.[ghFile] ?? "") : "";
   editor.scrollTop = editor.scrollLeft = 0;
@@ -864,12 +959,36 @@ function select(slot) {
 editor.addEventListener("input", edited);
 tabs.forEach(b => b.onclick = () => select(b.dataset.slot));
 $("ghRepoSelect").onchange = e => {
-  ghRepo = e.target.value;
-  ghFile = "";
-  setGhPref("syncpad-gh-repo", ghRepo);
-  setGhPref("syncpad-gh-file", ghFile);
+  const val = e.target.value;
+  ghQuery = "";
+  $("ghSearch").value = "";
+  if (val === GH_ALL_VALUE) {
+    ghAllRepos = true;
+  } else {
+    ghAllRepos = false;
+    ghRepo = val;
+    ghFile = "";
+    setGhPref("syncpad-gh-repo", ghRepo);
+    setGhPref("syncpad-gh-file", ghFile);
+  }
   renderGitHub();
 };
+$("ghShowAll").onclick = () => {
+  ghShowAll = !ghShowAll;
+  if (ghData) renderGhFiles();
+};
+$("ghSearch").addEventListener("input", () => {
+  ghQuery = $("ghSearch").value.trim().toLowerCase();
+  if (ghData) renderGhFiles();
+});
+$("ghSearch").addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("ghSearch").value) {
+    e.preventDefault();
+    ghQuery = "";
+    $("ghSearch").value = "";
+    if (ghData) renderGhFiles();
+  }
+});
 $("save").onclick = () => save(active);
 $("pull").onclick = async () => {
   const slot = active, dirty = slot !== GITHUB_SLOT && slots[slot].dirty;
@@ -925,10 +1044,17 @@ $("copy").onclick = async () => {
   }
 };
 
-// Shortcuts: Ctrl/Cmd+S saves, Alt+1 to Alt+4 switch tabs
+// Shortcuts: Ctrl/Cmd+S saves, Ctrl/Cmd+F searches files in GitHub tab, Alt+1 to Alt+4 switch tabs
 addEventListener("keydown", e => {
   if (locked) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); if (!mediaOpen) save(active); }
+  const key = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && key === "s") { e.preventDefault(); if (!mediaOpen) save(active); }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && key === "f" && active === GITHUB_SLOT && !mediaOpen && !$("ghSearchWrap").hidden) {
+    e.preventDefault();
+    $("ghSearch").focus();
+    $("ghSearch").select();
+    return;
+  }
   const m = /^Digit([1-4])$/.exec(e.code);
   if (e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && m) {
     e.preventDefault();
@@ -1389,6 +1515,9 @@ function setLocked(state) {
   $("lock").hidden = !state;
   $("app").inert = state;
   if (!state) return;
+  ghQuery = "";
+  ghShowAll = false;
+  $("ghSearch").value = "";
   if (active === GITHUB_SLOT) {
     active = "Script";
     showMedia(false);
