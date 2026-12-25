@@ -9,7 +9,7 @@
 <meta property="og:title" content="SyncPad by Sumit">
 <meta property="og:description" content="Synced scratchpad and media uploader backed by Supabase.">
 <script>
-  // Show any script crash on screen, including a typo in the settings below
+  // Show any unexpected script crash on screen
   addEventListener("error", e => {
     const show = () => {
       const box = document.createElement("div");
@@ -19,12 +19,6 @@
     };
     document.body ? show() : addEventListener("DOMContentLoaded", show);
   });
-</script>
-<script>
-  // ===== SUPABASE DETAILS =====
-  const SUPABASE_URL = "https://kcqcbeltqkaungbouzsn.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_tTrZQb4rX9cCcwpLfnfaxg_f1wvVSTZ"; // publishable key only
-  // ============================
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <meta name="theme-color" content="#ffffff">
@@ -135,10 +129,13 @@
                                 border-radius: 0 0 3px 3px; background: var(--accent); }
   #tabs button.unsaved::after { content: ""; position: absolute; top: 9px; right: calc(50% - 24px); width: 8px; height: 8px;
                                 border-radius: 50%; background: var(--warn); }
-  #tabs button.has-update::after { content: ""; position: absolute; top: 9px; right: calc(50% - 24px); width: 8px; height: 8px;
-                                   border-radius: 50%; background: var(--accent); }
+  #sheetSkel { position: absolute; inset: 0 0 0 44px; padding: 14px 12px; display: flex; flex-direction: column;
+               gap: 14px; background: var(--bg); pointer-events: none; z-index: 1; }
+  .sbar { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--bar) 30%, var(--grid) 50%, var(--bar) 70%);
+          background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
   #ghBar { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin: 0 8px 8px;
-           border: 1px solid var(--line); border-radius: 14px; background: var(--head); font-size: 12px; }
+           border: 1px solid var(--line); border-radius: 14px; background: var(--head); font-size: 12px;
+           animation: fade .16s ease-out; }
   .gh-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .gh-select { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px;
                background: var(--bg); color: var(--text); font: 500 12px "Roboto Mono", ui-monospace, monospace;
@@ -147,6 +144,8 @@
   .gh-msg { color: var(--text); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gh-badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
               background: var(--tab); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+  .gh-mini-btn { flex: none; min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 15px;
+                 background: var(--bg); color: var(--text); font-size: 11px; font-weight: 500; white-space: nowrap; }
   .gh-search-row { display: flex; align-items: center; gap: 6px; }
   .gh-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px;
                border: 1px solid var(--line); border-radius: 17px; background: var(--bg); color: var(--muted); }
@@ -158,14 +157,15 @@
   .gh-all-btn { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px;
                 background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 500; white-space: nowrap; }
   .gh-all-btn[aria-pressed="true"] { background: var(--tab); border-color: var(--accent); color: var(--accent); font-weight: 700; }
-  .gh-no-files { color: var(--muted); font-size: 12px; padding: 4px 2px; }
-  .gh-files { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .gh-no-files { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; padding: 2px; }
+  .gh-files { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; min-height: 34px; align-items: center; }
   .gh-files.expanded { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 36vh; }
   .gh-chip { flex: 0 0 auto; min-height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 16px;
              background: var(--bg); color: var(--muted); font: 500 12px "Roboto Mono", ui-monospace, monospace; }
   .gh-chip-repo { opacity: .68; font-weight: 400; }
   .gh-chip.active { background: var(--tab); border-color: var(--accent); color: var(--accent); font-weight: 700; }
   .gh-chip.changed::before { content: "● "; color: var(--accent); }
+  .gh-chip.more { border-style: dashed; color: var(--accent); }
   .pane-in { animation: fade .16s ease-out; }
 
   /* media */
@@ -199,7 +199,7 @@
   @media (hover: hover) { .card:hover { border-color: var(--accent); } }
   .preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 130px;
              overflow: hidden; background: var(--bar); color: var(--muted); font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
-  .preview img { width: 100%; height: 100%; object-fit: cover; }
+  .preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .name { padding: 8px 10px 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .meta { padding: 2px 10px 8px; font-size: 11px; color: var(--muted); }
   .card-actions { display: flex; margin-top: auto; border-top: 1px solid var(--grid); }
@@ -218,6 +218,7 @@
   #empty { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 36px 16px; text-align: center;
            color: var(--muted); font-size: 14px; line-height: 1.5; }
   #empty .i { width: 44px; height: 44px; stroke-width: 1.5; }
+  #emptyAction { margin-top: 4px; min-height: 40px; padding: 0 18px; border-radius: 20px; }
   #more { display: flex; margin: 14px auto 0; background: var(--bar); border-radius: 24px; min-height: 46px; padding: 0 24px; }
 
   /* dialogs, viewer, toasts, drop overlay */
@@ -233,8 +234,10 @@
   #vname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .vbar a { display: inline-flex; align-items: center; justify-content: center; color: inherit; }
   .vbar .danger-text { color: var(--bad); }
-  .vstage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; background: var(--head); }
-  #vimg { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .vstage { position: relative; flex: 1; min-height: 160px; display: grid; place-items: center; background: var(--head); }
+  #vimg { max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; transition: opacity .18s ease-out; }
+  #vimg.ready { opacity: 1; }
+  #vspin { position: absolute; }
   .vnav { position: absolute; top: 50%; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%;
           border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); }
   #vprev { left: 10px; } #vnext { right: 10px; }
@@ -328,6 +331,7 @@
       <p class="owner">by Sumit</p>
     </div>
     <button id="syncpill" class="pill" data-state="idle"><span class="dot"></span><span id="status" role="status"></span></button>
+    <button id="backupBtn" class="icon-btn" aria-label="Export backup" title="Export backup (JSON)"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
     <button id="theme" class="icon-btn"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
     <button id="lockBtn" class="icon-btn" aria-label="Lock" title="Lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></button>
   </header>
@@ -342,6 +346,7 @@
       <select id="ghRepoSelect" class="gh-select" aria-label="Repository" hidden></select>
       <span id="ghBadge" class="gh-badge" hidden>Changed</span>
       <span id="ghInfo" class="gh-info"></span>
+      <button id="ghEmptyRefresh" type="button" class="gh-mini-btn" hidden>Refresh</button>
     </div>
     <div id="ghMsg" class="gh-msg" hidden></div>
     <div class="gh-search-row" id="ghSearchWrap" hidden>
@@ -362,6 +367,13 @@
       <pre id="rows" aria-hidden="true"></pre>
       <textarea id="editor" wrap="off" aria-label="Slot text" spellcheck="false" autocomplete="off"
                 autocorrect="off" autocapitalize="off"></textarea>
+      <div id="sheetSkel" aria-hidden="true" hidden>
+        <div class="sbar" style="width:62%"></div>
+        <div class="sbar" style="width:88%"></div>
+        <div class="sbar" style="width:45%"></div>
+        <div class="sbar" style="width:76%"></div>
+        <div class="sbar" style="width:54%"></div>
+      </div>
       <div id="mark" aria-hidden="true"></div>
     </div>
   </main>
@@ -391,7 +403,11 @@
       </div>
       <div class="grid" id="pending"></div>
       <div class="grid" id="gallery"></div>
-      <div id="empty" hidden><svg class="i" aria-hidden="true"><use href="#i-image"/></svg><p id="emptyText"></p></div>
+      <div id="empty" hidden>
+        <svg class="i" aria-hidden="true"><use href="#i-image"/></svg>
+        <p id="emptyText"></p>
+        <button id="emptyAction" type="button" class="tool" hidden></button>
+      </div>
       <button id="more" hidden>Load more</button>
     </div>
     <input id="photoInput" type="file" accept="image/*" multiple hidden>
@@ -427,6 +443,7 @@
       <button id="vclose" class="icon-btn" aria-label="Close" title="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <div class="vstage">
+      <div id="vspin" class="spin" aria-hidden="true" hidden></div>
       <img id="vimg" alt="">
       <button id="vprev" class="vnav" aria-label="Previous image"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg></button>
       <button id="vnext" class="vnav" aria-label="Next image"><svg class="i" aria-hidden="true"><use href="#i-right"/></svg></button>
@@ -456,13 +473,67 @@ const editor = $("editor");
 const tabs = [...document.querySelectorAll("[data-slot]")];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-// ===== Password lock =====
-// Only a salted SHA-256 of the password is stored here, never the password itself.
-// It keeps casual visitors out of the app screen. It does not protect the Supabase data.
-const PASS_SALT = "syncpad:";
-const PASS_HASH = "7c4b6d7a0a17e6ece0ab19256e9dbf7b23b53570b1d0cfffbe9d998eee29a9e1";
-const UNLOCK_KEY = "scratchpad-unlocked";
+// ===== Password lock (verified server-side with HttpOnly session cookie) =====
 let locked = true;
+const API_TIMEOUT_MS = 10000;
+const DEBOUNCE_MS = 300;
+const SYNC_COOLDOWN_MS = 2500;
+const GH_CHIP_PAGE = 60;
+let lastSyncAt = 0, clientLogCount = 0;
+
+function debounce(fn, ms = DEBOUNCE_MS) {
+  let timer = 0;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+
+// Sends structured client errors to /api/log (capped per page load, never loops or leaks secrets).
+function logError(where, action, err, target = "") {
+  if (clientLogCount >= 20 || !navigator.onLine) return;
+  clientLogCount++;
+  const payload = {
+    where: String(where || "client").slice(0, 60),
+    action: String(action || "").slice(0, 60),
+    target: String(target || "").slice(0, 80),
+    code: String(err?.code || err?.name || "").slice(0, 40),
+    message: String(err?.message || err || "Unknown error").slice(0, 300)
+  };
+  fetch("/api/log", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-SyncPad-Client": "1" },
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+}
+
+addEventListener("unhandledrejection", e => {
+  logError("client.rejection", "unhandled", e.reason);
+});
+
+// Unified API fetch with 10s timeout, CSRF header, and same-origin credentials.
+async function apiFetch(url, options = {}) {
+  const c = new AbortController();
+  const timer = setTimeout(() => c.abort(), API_TIMEOUT_MS);
+  try {
+    return await fetch(url, {
+      credentials: "same-origin",
+      ...options,
+      headers: {
+        "X-SyncPad-Client": "1",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers || {})
+      },
+      signal: c.signal
+    });
+  } catch (e) {
+    if (e?.name === "AbortError") throw new Error("Request timed out (10s). Check your internet.");
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function icon(name) {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -529,16 +600,36 @@ function describe(e) {
   return text || "Unknown error";
 }
 
-let db = null, setupError = "";
-try {
-  if (!window.supabase) throw new Error("Supabase library did not load (network or ad blocker?)");
-  db = window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_ANON_KEY.trim());
-} catch (e) { setupError = e.message; }
+let db = null, setupError = "", realtimeChannel = null;
 
-// Stop a hung request after 15 seconds so it can't block later saves and pulls.
-function timeout() {
+function initSupabase(config) {
+  try {
+    if (!window.supabase) throw new Error("Supabase library did not load (network or ad blocker?)");
+    if (!config?.supabaseUrl || !config?.supabaseAnonKey) throw new Error("Server did not return database configuration");
+    if (db) return true;
+    db = window.supabase.createClient(config.supabaseUrl.trim(), config.supabaseAnonKey.trim());
+    setupError = "";
+    subscribeRealtime();
+    return true;
+  } catch (e) {
+    setupError = e.message;
+    logError("supabase", "init", e);
+    return false;
+  }
+}
+
+function disconnectSupabase() {
+  if (db && realtimeChannel) {
+    try { db.removeChannel(realtimeChannel); } catch {}
+    realtimeChannel = null;
+  }
+  db = null;
+}
+
+// Stop a hung request after 10 seconds so it can't block later saves and pulls.
+function timeout(ms = API_TIMEOUT_MS) {
   const c = new AbortController();
-  setTimeout(() => c.abort(), 15000);
+  setTimeout(() => c.abort(), ms);
   return c.signal;
 }
 
@@ -552,11 +643,11 @@ function writeDraft(s, v) {
 const slots = {};
 for (const { dataset: { slot } } of tabs) {
   const draft = readDraft(slot);
-  slots[slot] = { text: draft ?? "", dirty: draft !== null, version: 0, timer: null,
+  slots[slot] = { text: draft ?? "", dirty: draft !== null, loaded: draft !== null, version: 0, timer: null,
                   queue: Promise.resolve(), status: ["", ""] };
 }
 // Keep the hidden GitHub slot initialized without showing a tab or reading local drafts.
-slots["GitHub"] = { text: "", dirty: false, version: 0, timer: null,
+slots["GitHub"] = { text: "", dirty: false, loaded: false, version: 0, timer: null,
                     queue: Promise.resolve(), status: ["", ""] };
 let active = "Script";
 let mediaOpen = false;
@@ -677,7 +768,7 @@ function orderedGhFiles(entry) {
 }
 
 const GH_ALL_VALUE = "__all__";
-let ghQuery = "", ghAllRepos = false, ghShowAll = false;
+let ghQuery = "", ghAllRepos = false, ghShowAll = false, ghChipLimit = GH_CHIP_PAGE;
 
 function getGhFileItems() {
   if (!ghData?.repos) return [];
@@ -716,7 +807,8 @@ function renderGhFiles() {
   chips.innerHTML = "";
   chips.classList.toggle("expanded", ghShowAll);
   if (filtered.length) {
-    filtered.forEach(it => {
+    const shown = filtered.slice(0, ghChipLimit);
+    shown.forEach(it => {
       const b = document.createElement("button");
       b.type = "button";
       const isCurrent = it.repo === ghRepo && it.file === ghFile;
@@ -738,10 +830,24 @@ function renderGhFiles() {
       };
       chips.appendChild(b);
     });
+    if (filtered.length > shown.length) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "gh-chip more";
+      more.textContent = `+${filtered.length - shown.length} more`;
+      more.onclick = () => { ghChipLimit += GH_CHIP_PAGE; renderGhFiles(); };
+      chips.appendChild(more);
+    }
   } else if (items.length) {
     const empty = document.createElement("span");
     empty.className = "gh-no-files";
-    empty.textContent = "No matching files";
+    empty.append(document.createTextNode("No matching files"));
+    const clr = document.createElement("button");
+    clr.type = "button";
+    clr.className = "gh-mini-btn";
+    clr.textContent = "Clear search";
+    clr.onclick = () => { ghQuery = ""; ghChipLimit = GH_CHIP_PAGE; $("ghSearch").value = ""; renderGhFiles(); $("ghSearch").focus(); };
+    empty.appendChild(clr);
     chips.appendChild(empty);
   }
   chips.hidden = items.length === 0;
@@ -767,12 +873,14 @@ function renderGitHub() {
     editor.readOnly = false;
     $("save").hidden = $("clear").hidden = false;
     $("ghRepoSelect").hidden = $("ghBadge").hidden = $("ghMsg").hidden = $("ghSearchWrap").hidden = $("ghFiles").hidden = true;
+    $("ghEmptyRefresh").hidden = ghRawMode;
     $("ghInfo").textContent = ghRawMode ? "Raw text in GitHub slot" : "No GitHub push yet — run the sync workflow from your repo.";
     editor.value = raw;
     updateCount();
     updateCaret();
     return;
   }
+  $("ghEmptyRefresh").hidden = true;
   ghRawMode = false;
   editor.readOnly = true;
   $("save").hidden = $("clear").hidden = true;
@@ -822,6 +930,10 @@ function renderGitHub() {
   updateCaret();
 }
 
+function setSheetSkeleton(showSkel) {
+  $("sheetSkel").hidden = !showSkel;
+}
+
 function show() {
   editor.placeholder = hints[active];
   if (active === GITHUB_SLOT) {
@@ -834,6 +946,7 @@ function show() {
     updateCount();
     updateCaret();
   }
+  setSheetSkeleton(!slots[active].loaded && !slots[active].text && !mediaOpen);
   setStatus(active, ...slots[active].status);
 }
 
@@ -846,6 +959,10 @@ function save(slot) {
   clearTimeout(s.timer);
   s.queue = s.queue.then(async () => {
     if (locked) return;
+    if (!navigator.onLine) {
+      setStatus(slot, "Offline — saved on this device", "warn");
+      return;
+    }
     if (!db) return setStatus(slot, "Error: " + setupError, "err");
     const version = s.version;
     setStatus(slot, "Saving...");
@@ -858,11 +975,14 @@ function save(slot) {
       if (data.content !== sent) throw new Error("Cloud copy does not match what was sent");
       if (version === s.version) {
         s.dirty = false;
+        s.loaded = true;
         writeDraft(slot, null);
         setStatus(slot, "Saved " + clock(data.updated_at), "ok");
       }
     } catch (e) {
+      logError("scratchpad", "save", e, slot);
       setStatus(slot, "Save failed: " + describe(e), "err");
+      toast(`Could not save ${slot}`, { type: "err", action: { label: "Try again", fn: () => save(slot) } });
     }
   });
 }
@@ -873,10 +993,20 @@ async function pull(slot, force = false, quiet = false) {
   if (locked) return;
   const s = slots[slot];
   await s.queue;
+  if (!navigator.onLine) {
+    if (!quiet) {
+      if (slot === active && !mediaOpen) setSheetSkeleton(false);
+      setStatus(slot, "Offline — showing device copy", "warn");
+    }
+    return;
+  }
   if (!db) return setStatus(slot, "Error: " + setupError, "err");
   if (slot !== GITHUB_SLOT && s.dirty && !force) return quiet ? undefined : setStatus(slot, "Unsaved on this device: tap Save or Refresh", "err");
   const version = s.version;
-  if (!quiet) setStatus(slot, "Loading...");
+  if (!quiet) {
+    setStatus(slot, "Loading...");
+    if (slot === active && !mediaOpen && !s.loaded && !s.text) setSheetSkeleton(true);
+  }
   try {
     const { data, error } = await db.from("scratchpad")
       .select("content, updated_at").eq("slot_name", slot).abortSignal(timeout()).maybeSingle();
@@ -884,6 +1014,8 @@ async function pull(slot, force = false, quiet = false) {
     if (version !== s.version) return; // you typed while it was loading; auto-save takes over
     const next = data?.content ?? "";
     const changed = next !== s.text;
+    s.loaded = true;
+    if (slot === active && !mediaOpen) setSheetSkeleton(false);
     if (quiet && !changed) return;
     clearTimeout(s.timer);
     s.text = next;
@@ -907,7 +1039,10 @@ async function pull(slot, force = false, quiet = false) {
       toast(`${slot} updated from ${slot === GITHUB_SLOT ? "GitHub" : "another device"}`);
     }
   } catch (e) {
+    if (slot === active && !mediaOpen) setSheetSkeleton(false);
+    logError("scratchpad", "pull", e, slot);
     if (!quiet || navigator.onLine) setStatus(slot, "Load failed: " + describe(e), "err");
+    if (!quiet) toast(`Could not load ${slot}`, { type: "err", action: { label: "Try again", fn: () => pull(slot, force) } });
   }
 }
 
@@ -947,10 +1082,7 @@ function select(slot) {
   if (slot !== active && active !== GITHUB_SLOT && slots[active].dirty) save(active);
   active = slot;
   showMedia(false);
-  tabs.forEach(b => {
-    b.classList.toggle("active", b.dataset.slot === slot);
-    if (b.dataset.slot === slot) b.classList.remove("has-update");
-  });
+  tabs.forEach(b => b.classList.toggle("active", b.dataset.slot === slot));
   show();
   replay($("sheet"));
   pull(slot);
@@ -961,6 +1093,7 @@ tabs.forEach(b => b.onclick = () => select(b.dataset.slot));
 $("ghRepoSelect").onchange = e => {
   const val = e.target.value;
   ghQuery = "";
+  ghChipLimit = GH_CHIP_PAGE;
   $("ghSearch").value = "";
   if (val === GH_ALL_VALUE) {
     ghAllRepos = true;
@@ -973,18 +1106,22 @@ $("ghRepoSelect").onchange = e => {
   }
   renderGitHub();
 };
+$("ghEmptyRefresh").onclick = () => pull(GITHUB_SLOT);
 $("ghShowAll").onclick = () => {
   ghShowAll = !ghShowAll;
   if (ghData) renderGhFiles();
 };
-$("ghSearch").addEventListener("input", () => {
+const runGhSearch = debounce(() => {
   ghQuery = $("ghSearch").value.trim().toLowerCase();
+  ghChipLimit = GH_CHIP_PAGE;
   if (ghData) renderGhFiles();
-});
+}, DEBOUNCE_MS);
+$("ghSearch").addEventListener("input", runGhSearch);
 $("ghSearch").addEventListener("keydown", e => {
   if (e.key === "Escape" && $("ghSearch").value) {
     e.preventDefault();
     ghQuery = "";
+    ghChipLimit = GH_CHIP_PAGE;
     $("ghSearch").value = "";
     if (ghData) renderGhFiles();
   }
@@ -1011,6 +1148,30 @@ function retry() {
 }
 $("syncpill").onclick = retry;
 $("retry").onclick = retry;
+
+// Export a JSON backup of your visible text slots and loaded media metadata.
+$("backupBtn").onclick = () => {
+  if (locked) return;
+  const exportSlots = {};
+  for (const btn of tabs) {
+    const name = btn.dataset.slot;
+    exportSlots[name] = slots[name]?.text ?? "";
+  }
+  if (active === GITHUB_SLOT) exportSlots[GITHUB_SLOT] = slots[GITHUB_SLOT].text;
+  const snapshot = {
+    app: "SyncPad by Sumit",
+    exported_at: new Date().toISOString(),
+    slots: exportSlots,
+    media_files: mediaFiles.map(f => ({ name: displayName(f.name), size: f.metadata?.size || 0, created_at: f.created_at }))
+  };
+  const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `syncpad-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast("Backup downloaded");
+};
 
 let copyTimer;
 function flashCopy(label, iconName) {
@@ -1084,13 +1245,13 @@ $("headerAvatar").addEventListener("click", () => {
   }
   avatarTimer = setTimeout(() => { avatarTaps = 0; }, 1800);
 });
-// Save when leaving the app, pull fresh text when coming back
+// Save when leaving the app, pull fresh text when coming back (deduped with cooldown)
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") { if (slots[active].dirty && slots[active].timer) save(active); }
-  else sync();
+  else syncThrottled();
 });
 // Side-by-side windows don't fire visibilitychange, so also pull when this window gets focus
-addEventListener("focus", () => sync());
+addEventListener("focus", () => syncThrottled());
 addEventListener("offline", () => toast("You are offline. Text stays on this device until you reconnect.", { type: "err", ms: 4500 }));
 addEventListener("online", () => {
   toast("Back online");
@@ -1160,14 +1321,18 @@ function openMedia() {
   refreshMedia();
 }
 
-const sync = () => mediaOpen ? refreshMedia() : pull(active);
+const sync = () => { lastSyncAt = Date.now(); return mediaOpen ? refreshMedia() : pull(active); };
+const syncThrottled = () => {
+  if (locked || Date.now() - lastSyncAt < SYNC_COOLDOWN_MS) return;
+  sync();
+};
 
 const sizeText = n => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB";
 const extension = name => (name.includes(".") ? name.split(".").pop() : "").toLowerCase();
 const displayName = path => path.replace(/^\d+-[a-z0-9]+_/, "");
 const isImageName = path => (TYPES[extension(path)] || "").startsWith("image/");
 
-// Large photos are resized to 2560px and saved as JPEG. Documents and GIFs are sent as they are.
+// Large photos are resized to 2560px and saved as WebP (with JPEG fallback). Documents and GIFs are sent as they are.
 async function compress(file, type) {
   if (!/^image\/(jpeg|png|webp|heic|heif)$/.test(type) || file.size < 400 * 1024) return null;
   try {
@@ -1177,26 +1342,29 @@ async function compress(file, type) {
     canvas.width = Math.max(1, Math.round(image.width * scale));
     canvas.height = Math.max(1, Math.round(image.height * scale));
     const pen = canvas.getContext("2d");
-    pen.fillStyle = "#fff"; // JPEG has no transparency
+    pen.fillStyle = "#fff";
     pen.fillRect(0, 0, canvas.width, canvas.height);
     pen.drawImage(image, 0, 0, canvas.width, canvas.height);
     image.close();
-    const small = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
-    return small && small.size < file.size ? small : null;
+    const webp = await new Promise(done => canvas.toBlob(done, "image/webp", 0.84));
+    if (webp && webp.type === "image/webp" && webp.size < file.size) return { blob: webp, ext: "webp" };
+    const jpeg = await new Promise(done => canvas.toBlob(done, "image/jpeg", 0.85));
+    return jpeg && jpeg.size < file.size ? { blob: jpeg, ext: "jpg" } : null;
   } catch { return null; } // this browser cannot read it, so send the original
 }
 
 async function uploadOne(file, progress) {
+  if (!navigator.onLine) throw new Error("You are offline");
   // any file type is accepted; unknown ones are stored as plain binary
   const ext = (extension(file.name) || Object.keys(TYPES).find(k => TYPES[k] === file.type) || "").replace(/[^a-z0-9]/g, "").slice(0, 12);
   const type = TYPES[ext] || file.type || "application/octet-stream";
   setMedia(`Preparing ${progress}...`);
   const small = await compress(file, type);
   // the stored content type comes from the Blob itself, so set it here
-  const body = small || file.slice(0, file.size, type);
+  const body = small ? small.blob : file.slice(0, file.size, type);
   if (body.size > MAX_BYTES) throw new Error(`Too large (${sizeText(body.size)}), limit is 50 MB`);
   const base = file.name.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80) || "file";
-  const finalExt = small ? "jpg" : ext;
+  const finalExt = small ? small.ext : ext;
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}_${base}${finalExt ? "." + finalExt : ""}`;
   setMedia(`Uploading ${progress} (${sizeText(body.size)})...`);
   await storageCall(bucket().upload(path, body, { contentType: body.type, upsert: false }), 900);
@@ -1261,8 +1429,24 @@ function renderGallery() {
   }));
   const none = mediaLoaded && list.length === 0 && !$("pending").children.length;
   $("empty").hidden = !none;
+  const filtered = Boolean(query || filter !== "all");
   $("emptyText").textContent = mediaFiles.length ? "No files match. Try another word or filter."
-    : "Nothing here yet. Add a file above. If uploads fail, run the media SQL in Supabase first.";
+    : "Nothing here yet. Add a file above. If uploads fail, check your storage policy in Supabase.";
+  const act = $("emptyAction");
+  if (none) {
+    act.hidden = false;
+    if (filtered && mediaFiles.length) {
+      act.textContent = "Clear filters";
+      act.onclick = () => {
+        query = ""; filter = "all"; $("search").value = "";
+        document.querySelectorAll("[data-filter]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.filter === "all")));
+        renderGallery();
+      };
+    } else {
+      act.textContent = "Upload a file";
+      act.onclick = () => $("photoInput").click();
+    }
+  } else act.hidden = true;
   $("more").hidden = !moreAvailable;
   const total = mediaFiles.length;
   mediaCount = `${list.length === total ? total : list.length + " of " + total} ${total === 1 ? "file" : "files"}`;
@@ -1279,11 +1463,15 @@ function skeletons() {
 
 async function refreshMedia(quiet = false) {
   if (locked) return;
+  if (!navigator.onLine) {
+    if (!quiet) setMedia("Offline — check your internet", "warn");
+    return;
+  }
   const request = ++listRequest;
   if (!quiet && !uploading) setMedia("Loading...");
   if (!mediaLoaded) $("gallery").replaceChildren(...skeletons());
   try {
-    const data = await storageCall(bucket().list("", { limit: mediaLimit, sortBy: { column: "created_at", order: "desc" } }), 20);
+    const data = await storageCall(bucket().list("", { limit: mediaLimit, sortBy: { column: "created_at", order: "desc" } }), 10);
     if (request !== listRequest) return; // a newer refresh is on its way
     const files = data.filter(f => f.id && !f.name.startsWith("."));
     const known = new Set(mediaFiles.map(f => f.name));
@@ -1296,8 +1484,10 @@ async function refreshMedia(quiet = false) {
     if (!uploading) setMedia("Synced " + clock(Date.now()), "ok");
   } catch (e) {
     if (request !== listRequest) return;
+    logError("media", "list", e);
     if (!mediaLoaded) $("gallery").replaceChildren();
     if (!quiet || navigator.onLine) setMedia("Load failed: " + describe(e), "err");
+    if (!quiet) toast("Could not load files", { type: "err", action: { label: "Try again", fn: () => refreshMedia() } });
   }
 }
 
@@ -1339,9 +1529,9 @@ function buildCard(file) {
   return box;
 }
 
-// The clipboard only accepts PNG images, so convert before copying.
+// The clipboard only accepts PNG images, so convert before copying (with 10s timeout).
 async function asPng(url) {
-  const response = await fetch(url);
+  const response = await fetch(url, { signal: timeout(API_TIMEOUT_MS) });
   if (!response.ok) throw new Error("Could not load the image");
   const image = await createImageBitmap(await response.blob());
   const canvas = document.createElement("canvas");
@@ -1360,6 +1550,7 @@ async function copyFile(url, image) {
     toast(image ? "Image copied" : "Link copied");
     return true;
   } catch (e) {
+    logError("media", "copy", e);
     toast("Copy failed: " + e.message + ". Use Download instead.", { type: "err", ms: 5000 });
     return false;
   }
@@ -1368,9 +1559,20 @@ async function copyFile(url, image) {
 async function deleteFile(path) {
   const name = displayName(path);
   if (!(await ask(`Delete ${name}?`, "It is removed from all your devices and cannot be undone.", "Delete", true))) return false;
+  if (!navigator.onLine) {
+    toast("You are offline — try again when connected", { type: "err" });
+    return false;
+  }
+  // Optimistic UI: hide immediately, restore cleanly if server delete fails.
+  const prevIdx = mediaFiles.findIndex(f => f.name === path);
+  const removedItem = prevIdx >= 0 ? mediaFiles[prevIdx] : null;
+  if (prevIdx >= 0) {
+    mediaFiles.splice(prevIdx, 1);
+    renderGallery();
+  }
   setMedia("Deleting...");
   try {
-    const removed = await storageCall(bucket().remove([path]), 20);
+    const removed = await storageCall(bucket().remove([path]), 10);
     // a blocked delete returns no error, only an empty list
     if (!removed.length) throw new Error("Nothing was deleted. Check the media delete policy, or press Refresh");
     buzz();
@@ -1378,8 +1580,14 @@ async function deleteFile(path) {
     await refreshMedia();
     return true;
   } catch (e) {
+    if (removedItem && !mediaFiles.some(f => f.name === path)) {
+      mediaFiles.splice(Math.min(prevIdx, mediaFiles.length), 0, removedItem);
+      renderGallery();
+    }
     listRequest++; // a refresh still in flight must not hide this error
+    logError("media", "delete", e, name);
     setMedia("Delete failed: " + describe(e), "err");
+    toast(`Delete failed for ${name}`, { type: "err", action: { label: "Try again", fn: () => deleteFile(path) } });
     return false;
   }
 }
@@ -1396,8 +1604,13 @@ function paintViewer() {
   const file = viewerList[viewerIndex];
   if (!file) return $("viewer").close();
   const name = displayName(file.name);
-  $("vimg").src = publicUrl(file.name);
-  $("vimg").alt = name;
+  const img = $("vimg");
+  img.classList.remove("ready");
+  $("vspin").hidden = false;
+  img.onload = () => { $("vspin").hidden = true; img.classList.add("ready"); };
+  img.onerror = () => { $("vspin").hidden = true; img.classList.add("ready"); };
+  img.src = publicUrl(file.name);
+  img.alt = name;
   $("vname").textContent = name;
   $("vdl").href = publicUrl(file.name, { download: name });
   $("vprev").hidden = $("vnext").hidden = viewerList.length < 2;
@@ -1421,7 +1634,11 @@ $("viewer").addEventListener("keydown", e => {
   if (e.key === "ArrowLeft" && viewerList.length > 1) step(-1);
   if (e.key === "ArrowRight" && viewerList.length > 1) step(1);
 });
-$("viewer").addEventListener("close", () => $("vimg").removeAttribute("src"));
+$("viewer").addEventListener("close", () => {
+  $("vimg").classList.remove("ready");
+  $("vspin").hidden = true;
+  $("vimg").removeAttribute("src");
+});
 
 // ----- controls -----
 $("mediaTab").onclick = openMedia;
@@ -1434,7 +1651,11 @@ for (const chip of document.querySelectorAll("[data-filter]")) {
     renderGallery();
   };
 }
-$("search").addEventListener("input", () => { query = $("search").value.trim().toLowerCase(); renderGallery(); });
+const runMediaSearch = debounce(() => {
+  query = $("search").value.trim().toLowerCase();
+  renderGallery();
+}, DEBOUNCE_MS);
+$("search").addEventListener("input", runMediaSearch);
 for (const [trigger, input] of [["photo", "photoInput"], ["doc", "docInput"]]) {
   $(trigger).onclick = () => $(input).click();
   $(input).onchange = () => { addFiles([...$(input).files]); $(input).value = ""; };
@@ -1491,9 +1712,10 @@ setInterval(() => {
   if (mediaOpen) refreshMedia(true); else pull(active, false, true);
 }, 15000);
 
-// Instant updates via Supabase Realtime (falls back gracefully to the 15s interval above if disabled/blocked).
-if (db && typeof db.channel === "function") {
-  db.channel("syncpad-live")
+// Instant updates via Supabase Realtime (subscribed after owner unlock; falls back to 15s polling).
+function subscribeRealtime() {
+  if (!db || typeof db.channel !== "function" || realtimeChannel) return;
+  realtimeChannel = db.channel("syncpad-live")
     .on("postgres_changes", { event: "*", schema: "public", table: "scratchpad" }, payload => {
       if (locked) return;
       const slot = payload.new?.slot_name;
@@ -1503,21 +1725,20 @@ if (db && typeof db.channel === "function") {
     .subscribe();
 }
 
-// ----- password lock -----
-async function digest(text) {
-  if (!window.crypto?.subtle) throw new Error("The password check needs a secure (https) page");
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(PASS_SALT + text));
-  return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
+// ----- password lock (server-side verification + HttpOnly cookie) -----
 function setLocked(state) {
   locked = state;
   $("lock").hidden = !state;
   $("app").inert = state;
   if (!state) return;
+  setSheetSkeleton(false);
   ghQuery = "";
   ghShowAll = false;
+  ghChipLimit = GH_CHIP_PAGE;
   $("ghSearch").value = "";
+  slots[GITHUB_SLOT].text = "";
+  slots[GITHUB_SLOT].loaded = false;
+  ghData = null;
   if (active === GITHUB_SLOT) {
     active = "Script";
     showMedia(false);
@@ -1532,25 +1753,46 @@ function setLocked(state) {
   $("pw").focus();
 }
 
-function unlock(remember) {
-  try { remember ? localStorage.setItem(UNLOCK_KEY, PASS_HASH) : localStorage.removeItem(UNLOCK_KEY); } catch {}
-  setLocked(false);
-  retry(); // load the latest data now that the app is open
+function shakeLock() {
+  $("pw").select();
+  const box = $("pwBox");
+  box.classList.remove("shake");
+  void box.offsetWidth;
+  box.classList.add("shake");
 }
 
 $("lockForm").addEventListener("submit", async e => {
   e.preventDefault();
   const typed = $("pw").value;
   if (!typed) return;
+  const submitBtn = $("lockForm").querySelector('button[type="submit"]');
+  submitBtn.disabled = true;
+  const prevLabel = submitBtn.textContent;
+  submitBtn.textContent = "Unlocking...";
+  $("lockError").textContent = "";
   try {
-    if (await digest(typed) === PASS_HASH) return unlock($("keep").checked);
-    $("lockError").textContent = "Wrong password. Try again.";
-  } catch (err) { $("lockError").textContent = err.message; }
-  $("pw").select();
-  const box = $("pwBox");
-  box.classList.remove("shake");
-  void box.offsetWidth;
-  box.classList.add("shake");
+    const res = await apiFetch("/api/auth/unlock", {
+      method: "POST",
+      body: JSON.stringify({ password: typed, remember: $("keep").checked })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      $("lockError").textContent = data.error || "Could not unlock. Try again.";
+      shakeLock();
+      return;
+    }
+    initSupabase(data.config);
+    setLocked(false);
+    if (startInMedia) openMedia();
+    else retry();
+  } catch (err) {
+    $("lockError").textContent = navigator.onLine ? err.message : "You are offline. Reconnect to unlock.";
+    logError("auth", "unlock", err);
+    shakeLock();
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = prevLabel;
+  }
 });
 $("pwToggle").onclick = () => {
   const show = $("pw").type === "password";
@@ -1558,18 +1800,36 @@ $("pwToggle").onclick = () => {
   $("pwToggle").textContent = show ? "Hide" : "Show";
   $("pw").focus();
 };
-$("lockBtn").onclick = () => {
-  try { localStorage.removeItem(UNLOCK_KEY); } catch {}
+$("lockBtn").onclick = async () => {
+  try { await apiFetch("/api/auth/lock", { method: "POST" }); } catch {}
+  disconnectSupabase();
   setLocked(true);
 };
 
 const startInMedia = location.hash === "#media";
-select(active);
-if (startInMedia) openMedia();
-let remembered = false;
-try { remembered = localStorage.getItem(UNLOCK_KEY) === PASS_HASH; } catch {}
-setLocked(!remembered);
-if (remembered) retry();
+// Paint initial UI without pulling until server session is verified.
+editor.placeholder = hints[active];
+tabs.forEach(b => b.classList.toggle("active", b.dataset.slot === active));
+show();
+
+async function bootSession() {
+  try {
+    const res = await apiFetch("/api/config");
+    if (!res.ok) {
+      setLocked(true);
+      return;
+    }
+    const cfg = await res.json();
+    initSupabase(cfg);
+    setLocked(false);
+    if (startInMedia) openMedia();
+    else retry();
+  } catch (err) {
+    logError("auth", "bootSession", err);
+    setLocked(true);
+  }
+}
+bootSession();
 </script>
 </body>
 </html>
