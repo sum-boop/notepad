@@ -146,6 +146,12 @@
               background: var(--tab); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
   .gh-mini-btn { flex: none; min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 15px;
                  background: var(--bg); color: var(--text); font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .gh-search-btn { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px;
+                   border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--text);
+                   font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .gh-search-btn .i { width: 15px; height: 15px; }
+  .gh-search-btn:hover, .gh-search-btn[aria-expanded="true"] { background: var(--tab); border-color: var(--accent); color: var(--accent); }
+  #ghToggleBtn[aria-pressed="true"] { background: var(--tab); color: var(--accent); }
   .gh-search-row { display: flex; align-items: center; gap: 6px; }
   .gh-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px;
                border: 1px solid var(--line); border-radius: 17px; background: var(--bg); color: var(--muted); }
@@ -331,6 +337,7 @@
       <p class="owner">by Sumit</p>
     </div>
     <button id="syncpill" class="pill" data-state="idle"><span class="dot"></span><span id="status" role="status"></span></button>
+    <button id="ghToggleBtn" class="icon-btn" type="button" aria-label="Show GitHub" title="Show/Hide GitHub" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-branch"/></svg></button>
     <button id="backupBtn" class="icon-btn" aria-label="Export backup" title="Export backup (JSON)"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
     <button id="theme" class="icon-btn"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
     <button id="lockBtn" class="icon-btn" aria-label="Lock" title="Lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></button>
@@ -346,6 +353,7 @@
       <select id="ghRepoSelect" class="gh-select" aria-label="Repository" hidden></select>
       <span id="ghBadge" class="gh-badge" hidden>Changed</span>
       <span id="ghInfo" class="gh-info"></span>
+      <button id="ghSearchBtn" type="button" class="gh-search-btn" aria-label="Search files" title="Search files" aria-expanded="false" hidden><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></button>
       <button id="ghEmptyRefresh" type="button" class="gh-mini-btn" hidden>Refresh</button>
     </div>
     <div id="ghMsg" class="gh-msg" hidden></div>
@@ -851,7 +859,9 @@ function renderGhFiles() {
     chips.appendChild(empty);
   }
   chips.hidden = items.length === 0;
+  $("ghSearchBtn").hidden = items.length === 0;
   $("ghSearchWrap").hidden = items.length === 0;
+  $("ghSearchBtn").setAttribute("aria-expanded", String(!$("ghSearchWrap").hidden));
   $("ghSearch").placeholder = showAllRepos ? "Search all repos' files" : "Search files";
   $("ghFileCount").textContent = ghQuery ? `${filtered.length} / ${items.length}` : (items.length ? String(items.length) : "");
   $("ghShowAll").setAttribute("aria-pressed", String(ghShowAll));
@@ -861,6 +871,9 @@ function renderGhFiles() {
 function renderGitHub() {
   const isGH = active === GITHUB_SLOT && !mediaOpen;
   $("ghBar").hidden = !isGH;
+  $("ghToggleBtn").setAttribute("aria-pressed", String(isGH));
+  $("ghToggleBtn").setAttribute("aria-label", isGH ? "Hide GitHub" : "Show GitHub");
+  $("ghToggleBtn").title = isGH ? "Hide GitHub" : "Show GitHub";
   if (!isGH) {
     editor.readOnly = false;
     $("save").hidden = $("clear").hidden = false;
@@ -872,7 +885,7 @@ function renderGitHub() {
     ghRawMode = Boolean(raw.trim());
     editor.readOnly = false;
     $("save").hidden = $("clear").hidden = false;
-    $("ghRepoSelect").hidden = $("ghBadge").hidden = $("ghMsg").hidden = $("ghSearchWrap").hidden = $("ghFiles").hidden = true;
+    $("ghRepoSelect").hidden = $("ghBadge").hidden = $("ghMsg").hidden = $("ghSearchBtn").hidden = $("ghSearchWrap").hidden = $("ghFiles").hidden = true;
     $("ghEmptyRefresh").hidden = ghRawMode;
     $("ghInfo").textContent = ghRawMode ? "Raw text in GitHub slot" : "No GitHub push yet — run the sync workflow from your repo.";
     editor.value = raw;
@@ -1107,6 +1120,12 @@ $("ghRepoSelect").onchange = e => {
   renderGitHub();
 };
 $("ghEmptyRefresh").onclick = () => pull(GITHUB_SLOT);
+$("ghSearchBtn").onclick = () => {
+  $("ghSearchWrap").hidden = false;
+  $("ghSearchBtn").setAttribute("aria-expanded", "true");
+  $("ghSearch").focus();
+  $("ghSearch").select();
+};
 $("ghShowAll").onclick = () => {
   ghShowAll = !ghShowAll;
   if (ghData) renderGhFiles();
@@ -1234,6 +1253,7 @@ function toggleHiddenGitHub() {
   if (active === GITHUB_SLOT && !mediaOpen) select("Script");
   else select(GITHUB_SLOT);
 }
+$("ghToggleBtn").onclick = toggleHiddenGitHub;
 $("headerAvatar").addEventListener("click", () => {
   if (locked) return;
   avatarTaps++;
