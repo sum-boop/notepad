@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "buildCommand": "",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.js"
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "index.html"
+    }
+  }
+}
