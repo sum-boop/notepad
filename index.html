@@ -805,11 +805,46 @@ function getGhFileItems() {
   return orderedGhFiles(entry).map(file => ({ repo: ghRepo, file, changed: changedSet.has(file) }));
 }
 
+function ghSearchScore(path, rawQuery) {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return 0;
+  const lower = path.toLowerCase();
+  const base = lower.split("/").pop() || lower;
+  const norm = lower.replace(/[_\-./\\]+/g, " ");
+  const compact = lower.replace(/[_\-./\\\s]+/g, "");
+  const qNorm = q.replace(/[_\-./\\]+/g, " ").trim();
+  const qCompact = q.replace(/[_\-./\\\s]+/g, "");
+
+  // Direct substring match anywhere (start, middle, or end)
+  const baseExact = base === q;
+  const baseStarts = base.startsWith(q) || (qCompact && base.replace(/[_\-./\\\s]+/g, "").startsWith(qCompact));
+  const baseHas = base.includes(q) || (qCompact && base.replace(/[_\-./\\\s]+/g, "").includes(qCompact));
+  const pathHas = lower.includes(q) || (qNorm && norm.includes(qNorm)) || (qCompact && compact.includes(qCompact));
+
+  // Multi-word AND match (every word can appear anywhere in any order)
+  const tokens = qNorm.split(/\s+/).filter(Boolean);
+  const allTokens = tokens.length > 0 && tokens.every(t => {
+    const tc = t.replace(/[_\-./\\\s]+/g, "");
+    return lower.includes(t) || norm.includes(t) || (tc && compact.includes(tc));
+  });
+
+  if (!pathHas && !allTokens) return -1;
+  if (baseExact) return 100;
+  if (baseStarts) return 80;
+  if (baseHas) return 60;
+  if (pathHas) return 40;
+  return 20;
+}
+
 function renderGhFiles() {
   const showAllRepos = ghAllRepos && ghData?.repos && Object.keys(ghData.repos).length > 1;
   const items = getGhFileItems();
   const filtered = ghQuery
-    ? items.filter(it => (showAllRepos ? `${it.repo}/${it.file}` : it.file).toLowerCase().includes(ghQuery))
+    ? items
+        .map(it => ({ it, score: ghSearchScore(showAllRepos ? `${it.repo}/${it.file}` : it.file, ghQuery) }))
+        .filter(x => x.score >= 0)
+        .sort((a, b) => b.score - a.score || (b.it.changed - a.it.changed) || a.it.file.localeCompare(b.it.file))
+        .map(x => x.it)
     : items;
   const chips = $("ghFiles");
   chips.innerHTML = "";
@@ -1143,6 +1178,27 @@ $("ghSearch").addEventListener("keydown", e => {
     ghChipLimit = GH_CHIP_PAGE;
     $("ghSearch").value = "";
     if (ghData) renderGhFiles();
+    return;
+  }
+  if (e.key === "Enter" && ghData) {
+    e.preventDefault();
+    ghQuery = $("ghSearch").value.trim().toLowerCase();
+    const showAllRepos = ghAllRepos && ghData?.repos && Object.keys(ghData.repos).length > 1;
+    const items = getGhFileItems();
+    const matches = ghQuery
+      ? items
+          .map(it => ({ it, score: ghSearchScore(showAllRepos ? `${it.repo}/${it.file}` : it.file, ghQuery) }))
+          .filter(x => x.score >= 0)
+          .sort((a, b) => b.score - a.score || (b.it.changed - a.it.changed) || a.it.file.localeCompare(b.it.file))
+          .map(x => x.it)
+      : items;
+    if (matches.length) {
+      ghRepo = matches[0].repo;
+      ghFile = matches[0].file;
+      setGhPref("syncpad-gh-repo", ghRepo);
+      setGhPref("syncpad-gh-file", ghFile);
+      renderGitHub();
+    }
   }
 });
 $("save").onclick = () => save(active);
