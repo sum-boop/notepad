@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import http from "node:http";
 import { after, before, describe, it } from "node:test";
 import zlib from "node:zlib";
 
@@ -146,4 +147,183 @@ describe("SyncPad server production checks", () => {
     });
     assert.equal(ok.status, 202);
   });
+
+  it("allows same-origin microphone permission in Permissions-Policy", async () => {
+    const res = await fetch(`${baseUrl}/`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("permissions-policy") || "", /microphone=\(self\)/);
+  });
+
+  it("protects /api/transcribe routes and proxies audio to TINYASR_API_URL when configured", async () => {
+    const unauthStatus = await fetch(`${baseUrl}/api/transcribe/status`);
+    assert.equal(unauthStatus.status, 401);
+
+    const noCsrf = await fetch(`${baseUrl}/api/transcribe`, {
+      method: "POST",
+      headers: { "Content-Type": "audio/wav" },
+      body: Buffer.alloc(64, 1)
+    });
+    assert.equal(noCsrf.status, 403);
+
+    const unauthPost = await fetch(`${baseUrl}/api/transcribe`, {
+      method: "POST",
+      headers: { "Content-Type": "audio/wav", "X-SyncPad-Client": "1" },
+      body: Buffer.alloc(64, 1)
+    });
+    assert.equal(unauthPost.status, 401);
+
+    const unlock = await fetch(`${baseUrl}/api/auth/unlock`, {
+      method: "POST",
+      headers: apiHeaders({ "X-Forwarded-For": "10.0.0.7" }),
+      body: JSON.stringify({ password: TEST_PASS })
+    });
+    assert.equal(unlock.status, 200);
+    const cookie = (unlock.headers.get("set-cookie") || "").split(";")[0];
+
+    const stOff = await fetch(`${baseUrl}/api/transcribe/status`, { headers: { Cookie: cookie } });
+    assert.equal(stOff.status, 200);
+    assert.equal((await stOff.json()).configured, false);
+
+    const disabledPost = await fetch(`${baseUrl}/api/transcribe`, {
+      method: "POST",
+      headers: { "Content-Type": "audio/wav", "X-SyncPad-Client": "1", Cookie: cookie },
+      body: Buffer.alloc(64, 1)
+    });
+    assert.equal(disabledPost.status, 503);
+
+    // Spin up a local stub TinyASR HTTP server and verify forwarding + auth header + empty-audio check.
+    let sawAuth = "";
+    const stub = http.createServer((req, res) => {
+      sawAuth = req.headers.authorization || "";
+      req.resume();
+      req.on("end", () => {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ text: "Namaste SyncPad", language: "hi" }));
+      });
+    });
+    await new Promise(resolve => stub.listen(0, "127.0.0.1", resolve));
+    const stubPort = stub.address().port;
+    process.env.TINYASR_API_URL = `http://127.0.0.1:${stubPort}/transcribe`;
+    process.env.TINYASR_API_KEY = "unit-test-token";
+    try {
+      const stOn = await fetch(`${baseUrl}/api/transcribe/status`, { headers: { Cookie: cookie } });
+      assert.equal((await stOn.json()).configured, true);
+
+      const tooSmall = await fetch(`${baseUrl}/api/transcribe`, {
+        method: "POST",
+        headers: { "Content-Type": "audio/wav", "X-SyncPad-Client": "1", Cookie: cookie },
+        body: Buffer.alloc(10, 1)
+      });
+      assert.equal(tooSmall.status, 400);
+
+      const proxied = await fetch(`${baseUrl}/api/transcribe`, {
+        method: "POST",
+        headers: { "Content-Type": "audio/wav", "X-SyncPad-Client": "1", "X-SyncPad-Lang": "hi", Cookie: cookie },
+        body: Buffer.alloc(128, 2)
+      });
+      assert.equal(proxied.status, 200);
+      assert.equal(sawAuth, "Bearer unit-test-token");
+      assert.deepEqual(await proxied.json(), { text: "Namaste SyncPad", language: "hi", engine: "tinyasr" });
+    } finally {
+      delete process.env.TINYASR_API_URL;
+      delete process.env.TINYASR_API_KEY;
+      await new Promise(resolve => stub.close(resolve));
+    }
+  });
+
+  it("protects /api/prompt with CSRF, RBAC, input validation, and clear missing-key error", async () => {
+    const noCsrf = await fetch(`${baseUrl}/api/prompt`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "ek photo banao" })
+    });
+    assert.equal(noCsrf.status, 403);
+
+    const unauth = await fetch(`${baseUrl}/api/prompt`, {
+      method: "POST",
+      headers: apiHeaders(),
+      body: JSON.stringify({ text: "ek photo banao" })
+    });
+    assert.equal(unauth.status, 401);
+
+    const unlock = await fetch(`${baseUrl}/api/auth/unlock`, {
+      method: "POST",
+      headers: apiHeaders({ "X-Forwarded-For": "10.0.0.8" }),
+      body: JSON.stringify({ password: TEST_PASS })
+    });
+    assert.equal(unlock.status, 200);
+    const cookie = (unlock.headers.get("set-cookie") || "").split(";")[0];
+
+    const empty = await fetch(`${baseUrl}/api/prompt`, {
+      method: "POST",
+      headers: apiHeaders({ Cookie: cookie }),
+      body: JSON.stringify({ text: "   " })
+    });
+    assert.equal(empty.status, 400);
+
+    const tooLong = await fetch(`${baseUrl}/api/prompt`, {
+      method: "POST",
+      headers: apiHeaders({ Cookie: cookie }),
+      body: JSON.stringify({ text: "a".repeat(8005) })
+    });
+    assert.equal(tooLong.status, 400);
+
+    const prevKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      const noKey = await fetch(`${baseUrl}/api/prompt`, {
+        method: "POST",
+        headers: apiHeaders({ Cookie: cookie }),
+        body: JSON.stringify({ text: "ek dashboard banao jisme expenses track hon", style: "coding" })
+      });
+      assert.equal(noKey.status, 503);
+      const body = await noKey.json();
+      assert.match(body.error || "", /GEMINI_API_KEY/);
+    } finally {
+      if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+    }
+  });
+
+  it("serves valid PWA manifest, service worker, PNG icons, and install UI hooks", async () => {
+    const html = await (await fetch(`${baseUrl}/`)).text();
+    assert.ok(html.includes('href="/manifest.webmanifest"'), "HTML must link manifest");
+    assert.ok(html.includes('href="/apple-touch-icon.png"'), "HTML must link apple-touch-icon");
+    assert.ok(html.includes('id="installBtn"'), "HTML must include in-app install button");
+    assert.ok(html.includes('serviceWorker.register("/sw.js"'), "HTML must register service worker");
+
+    const mRes = await fetch(`${baseUrl}/manifest.webmanifest`);
+    assert.equal(mRes.status, 200);
+    assert.match(mRes.headers.get("content-type") || "", /manifest\+json/);
+    const manifest = await mRes.json();
+    assert.equal(manifest.display, "standalone");
+    assert.ok(manifest.short_name && manifest.short_name.length <= 12);
+    assert.ok(manifest.icons.some(i => i.purpose === "any" && i.sizes === "192x192"));
+    assert.ok(manifest.icons.some(i => i.purpose === "any" && i.sizes === "512x512"));
+    assert.ok(manifest.icons.some(i => i.purpose === "maskable" && i.sizes === "512x512"));
+
+    const swRes = await fetch(`${baseUrl}/sw.js`);
+    assert.equal(swRes.status, 200);
+    assert.equal(swRes.headers.get("service-worker-allowed"), "/");
+    assert.equal(swRes.headers.get("cache-control"), "no-cache");
+
+    const svgRes = await fetch(`${baseUrl}/icon.svg`);
+    assert.equal(svgRes.status, 200);
+    assert.match(svgRes.headers.get("content-type") || "", /image\/svg\+xml/);
+
+    for (const [iconPath, w, h] of [
+      ["/pwa-192x192.png", 192, 192],
+      ["/pwa-512x512.png", 512, 512],
+      ["/pwa-maskable-512x512.png", 512, 512],
+      ["/apple-touch-icon.png", 180, 180]
+    ]) {
+      const iRes = await fetch(`${baseUrl}${iconPath}`);
+      assert.equal(iRes.status, 200, `${iconPath} should return 200`);
+      assert.match(iRes.headers.get("content-type") || "", /image\/png/);
+      const buf = Buffer.from(await iRes.arrayBuffer());
+      assert.equal(buf.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${iconPath} must be valid PNG`);
+      assert.equal(buf.readUInt32BE(16), w, `${iconPath} width`);
+      assert.equal(buf.readUInt32BE(20), h, `${iconPath} height`);
+    }
+  });
 });
+

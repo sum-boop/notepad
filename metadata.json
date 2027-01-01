@@ -1,4 +1,5 @@
 {
   "name": "SyncPad by Sumit",
-  "description": "Synced scratchpad and media uploader backed by Supabase."
+  "description": "Synced scratchpad and media uploader backed by Supabase.",
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

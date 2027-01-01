@@ -4,6 +4,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import express from "express";
+import { GoogleGenAI } from "@google/genai";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -17,6 +18,16 @@ const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || "sb_publishable_tTrZ
 const PASS_SALT = process.env.SYNCPAD_PASS_SALT ?? "syncpad:";
 const PASS_HASH = (process.env.SYNCPAD_PASS_HASH || "7c4b6d7a0a17e6ece0ab19256e9dbf7b23b53570b1d0cfffbe9d998eee29a9e1").trim().toLowerCase();
 const PASS_SCRYPT = (process.env.SYNCPAD_PASSWORD_SCRYPT || "").trim();
+const TINYASR_API_URL = (process.env.TINYASR_API_URL || "").trim();
+const TINYASR_API_KEY = (process.env.TINYASR_API_KEY || "").trim();
+const TINYASR_TIMEOUT_MS = Math.min(60000, Math.max(5000, Number(process.env.TINYASR_TIMEOUT_MS) || 30000));
+const PROMPT_TIMEOUT_MS = 20000;
+const PROMPT_MAX_CHARS = 8000;
+const PROMPT_RATE_WINDOW_MS = 60 * 1000;
+const PROMPT_RATE_MAX = 20;
+const TRANSCRIBE_MAX_BYTES = 10 * 1024 * 1024;
+const TRANSCRIBE_RATE_WINDOW_MS = 60 * 1000;
+const TRANSCRIBE_RATE_MAX = 20;
 const SESSION_COOKIE = "syncpad_session";
 const SESSION_TTL_MS = Math.max(1, Number(process.env.SESSION_TTL_HOURS) || 24) * 60 * 60 * 1000;
 const REMEMBER_TTL_MS = Math.max(1, Number(process.env.SESSION_REMEMBER_DAYS) || 30) * 24 * 60 * 60 * 1000;
@@ -25,6 +36,46 @@ const RATE_MAX_FAILS = 10;
 const LOG_RATE_WINDOW_MS = 60 * 1000;
 const LOG_RATE_MAX = 30;
 const MAX_SESSIONS = 100;
+
+function parseSafeTinyAsrUrl(raw) {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (parsed.username || parsed.password) return null;
+    const host = parsed.hostname.toLowerCase();
+    // Block cloud link-local metadata endpoints even for admin-configured URLs.
+    if (host === "169.254.169.254" || host === "metadata.google.internal" || host === "metadata") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function getTinyAsrEndpoint() {
+  return parseSafeTinyAsrUrl((process.env.TINYASR_API_URL || TINYASR_API_URL).trim());
+}
+
+const PROMPT_STYLES = {
+  detailed: "Write a clear, well-structured, detailed English AI prompt with Role/Goal, key requirements, constraints, and expected output format when helpful.",
+  concise: "Write a short, punchy, crystal-clear English AI prompt in 1 to 3 sentences with zero fluff.",
+  coding: "Write a crisp English software-engineering prompt specifying the goal, expected behavior, edge cases, constraints, and deliverables so a coding assistant can execute it accurately.",
+  image: "Write a vivid, specific English image/video generation prompt describing subject, composition, lighting, mood, visual style, and camera/framing details (no buzzword spam).",
+  chat: "Write a clear, natural English message/email/instruction prompt ready to send or paste directly, preserving the speaker's exact intent and tone."
+};
+
+let cachedGemini = { key: "", client: null };
+function getGeminiClient() {
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey) return null;
+  if (cachedGemini.client && cachedGemini.key === apiKey) return cachedGemini.client;
+  const client = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { "User-Agent": "aistudio-build" } }
+  });
+  cachedGemini = { key: apiKey, client };
+  return client;
+}
 
 // Structured JSON logger (never logs passwords, tokens, cookies, or API keys).
 function logEvent(level, where, details = {}) {
@@ -116,12 +167,16 @@ function clearSessionCookie(req, res) {
 const sessions = new Map(); // tokenHash -> { role: "owner", createdAt, expiresAt }
 const authFails = new Map(); // ip -> { count, resetAt }
 const logHits = new Map(); // ip -> { count, resetAt }
+const transcribeHits = new Map(); // ip -> { count, resetAt }
+const promptHits = new Map(); // ip -> { count, resetAt }
 
 function pruneExpired() {
   const now = Date.now();
   for (const [k, s] of sessions) if (s.expiresAt <= now) sessions.delete(k);
   for (const [k, r] of authFails) if (r.resetAt <= now) authFails.delete(k);
   for (const [k, r] of logHits) if (r.resetAt <= now) logHits.delete(k);
+  for (const [k, r] of transcribeHits) if (r.resetAt <= now) transcribeHits.delete(k);
+  for (const [k, r] of promptHits) if (r.resetAt <= now) promptHits.delete(k);
 }
 setInterval(pruneExpired, 10 * 60 * 1000).unref();
 
@@ -230,6 +285,49 @@ function sendIndex(req, res) {
   return res.end(raw);
 }
 
+const PUBLIC_DIR = path.join(__dirname, "public");
+const PWA_ASSETS = new Map([
+  ["/manifest.webmanifest", { file: "manifest.webmanifest", type: "application/manifest+json; charset=utf-8", cache: "public, max-age=3600", gzip: true }],
+  ["/sw.js", { file: "sw.js", type: "application/javascript; charset=utf-8", cache: "no-cache", gzip: true, headers: { "Service-Worker-Allowed": "/" } }],
+  ["/icon.svg", { file: "icon.svg", type: "image/svg+xml", cache: "public, max-age=86400", gzip: true }],
+  ["/pwa-192x192.png", { file: "pwa-192x192.png", type: "image/png", cache: "public, max-age=86400", gzip: false }],
+  ["/pwa-512x512.png", { file: "pwa-512x512.png", type: "image/png", cache: "public, max-age=86400", gzip: false }],
+  ["/pwa-maskable-512x512.png", { file: "pwa-maskable-512x512.png", type: "image/png", cache: "public, max-age=86400", gzip: false }],
+  ["/apple-touch-icon.png", { file: "apple-touch-icon.png", type: "image/png", cache: "public, max-age=86400", gzip: false }]
+]);
+const assetCache = new Map();
+
+function sendPwaAsset(req, res, spec) {
+  try {
+    const filePath = path.join(PUBLIC_DIR, spec.file);
+    const stat = fs.statSync(filePath);
+    let cached = assetCache.get(spec.file);
+    if (!cached || cached.mtimeMs !== stat.mtimeMs) {
+      const raw = fs.readFileSync(filePath);
+      const gz = spec.gzip ? zlib.gzipSync(raw, { level: 6 }) : null;
+      cached = { mtimeMs: stat.mtimeMs, raw, gz };
+      assetCache.set(spec.file, cached);
+    }
+    res.status(200);
+    res.setHeader("Content-Type", spec.type);
+    res.setHeader("Cache-Control", spec.cache);
+    if (spec.headers) {
+      for (const [k, v] of Object.entries(spec.headers)) res.setHeader(k, v);
+    }
+    if (spec.gzip) {
+      res.setHeader("Vary", "Accept-Encoding");
+      if (/\bgzip\b/i.test(req.get("accept-encoding") || "")) {
+        res.setHeader("Content-Encoding", "gzip");
+        return res.end(cached.gz);
+      }
+    }
+    return res.end(cached.raw);
+  } catch (err) {
+    logEvent("error", "pwa.asset", { file: spec.file, message: err?.message || "Read failed" });
+    return res.status(404).end();
+  }
+}
+
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
@@ -239,10 +337,11 @@ export function createApp() {
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), payment=()");
+    res.setHeader("Permissions-Policy", "geolocation=(), microphone=(self), payment=()");
     next();
   });
 
+  app.use("/api/transcribe", express.raw({ type: ["audio/*", "application/octet-stream"], limit: TRANSCRIBE_MAX_BYTES }));
   app.use("/api", express.json({ limit: "16kb" }));
 
   // Lightweight health check
@@ -297,8 +396,156 @@ export function createApp() {
     return sendJson(req, res, 200, {
       role: req.session.role,
       supabaseUrl: SUPABASE_URL,
-      supabaseAnonKey: SUPABASE_ANON_KEY
+      supabaseAnonKey: SUPABASE_ANON_KEY,
+      tinyAsrConfigured: Boolean(getTinyAsrEndpoint())
     });
+  });
+
+  // Reports whether the optional self-hosted TinyASR/Whisper HTTP bridge is configured
+  app.get("/api/transcribe/status", requireOwner, (req, res) => {
+    return sendJson(req, res, 200, { configured: Boolean(getTinyAsrEndpoint()), engine: "tinyasr" });
+  });
+
+  // Proxies raw audio (16 kHz mono WAV recommended for TinyASR) to the configured TINYASR_API_URL
+  app.post("/api/transcribe", requireCsrfHeader, requireOwner, async (req, res) => {
+    const endpoint = getTinyAsrEndpoint();
+    if (!endpoint) {
+      return sendJson(req, res, 503, { error: "TinyASR server bridge is not configured. Use Browser dictation or set TINYASR_API_URL." });
+    }
+    const ip = clientKey(req);
+    const rate = checkRate(transcribeHits, ip, TRANSCRIBE_RATE_MAX, TRANSCRIBE_RATE_WINDOW_MS);
+    if (rate.limited) {
+      res.setHeader("Retry-After", String(rate.retryAfter));
+      return sendJson(req, res, 429, { error: "Too many voice requests. Wait a moment and try again." });
+    }
+    recordHit(transcribeHits, ip, TRANSCRIBE_RATE_WINDOW_MS);
+
+    if (!Buffer.isBuffer(req.body) || req.body.length < 44) {
+      return sendJson(req, res, 400, { error: "Audio clip is empty or invalid." });
+    }
+    const contentType = String(req.get("content-type") || "audio/wav").split(";")[0].trim().toLowerCase();
+    if (!/^audio\/[a-z0-9.+-]+$/.test(contentType) && contentType !== "application/octet-stream") {
+      return sendJson(req, res, 415, { error: "Unsupported audio content type." });
+    }
+    const rawLang = String(req.get("x-syncpad-lang") || "auto").trim();
+    const lang = rawLang === "auto" || /^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$/.test(rawLang) ? rawLang : "auto";
+    const apiKey = (process.env.TINYASR_API_KEY || TINYASR_API_KEY).trim();
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TINYASR_TIMEOUT_MS);
+    try {
+      const form = new FormData();
+      const ext = contentType.includes("wav") ? "wav" : contentType.includes("ogg") ? "ogg" : contentType.includes("mp4") ? "m4a" : "webm";
+      form.append("file", new Blob([req.body], { type: contentType }), `voice.${ext}`);
+      form.append("audio", new Blob([req.body], { type: contentType }), `voice.${ext}`);
+      if (lang !== "auto") form.append("language", lang);
+
+      const headers = {};
+      if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+
+      const upstream = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: form,
+        signal: controller.signal
+      });
+      const rawText = await upstream.text();
+      if (!upstream.ok) {
+        logEvent("warn", "transcribe.upstream", { status: upstream.status, role: req.session.role });
+        return sendJson(req, res, 502, { error: `Speech server returned HTTP ${upstream.status}. Try again.` });
+      }
+      let data = null;
+      try { data = JSON.parse(rawText); } catch {}
+      const text = typeof data?.text === "string"
+        ? data.text.trim()
+        : typeof data?.transcript === "string"
+          ? data.transcript.trim()
+          : (typeof rawText === "string" && !data ? rawText.trim() : "");
+      const detectedLang = typeof data?.language === "string" ? data.language.slice(0, 16) : lang;
+      return sendJson(req, res, 200, { text: text.slice(0, 20000), language: detectedLang, engine: "tinyasr" });
+    } catch (err) {
+      const timedOut = err?.name === "AbortError";
+      logEvent("error", "transcribe.proxy", { timedOut, message: err?.message || "Upstream error", role: req.session.role });
+      return sendJson(req, res, timedOut ? 504 : 502, {
+        error: timedOut ? "Speech server timed out. Try a shorter clip." : "Could not reach TinyASR server."
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+
+  // Converts spoken/typed input in any language (Hindi, Hinglish, etc.) into a clean English prompt via Gemini.
+  app.post("/api/prompt", requireCsrfHeader, requireOwner, async (req, res) => {
+    const ip = clientKey(req);
+    const rate = checkRate(promptHits, ip, PROMPT_RATE_MAX, PROMPT_RATE_WINDOW_MS);
+    if (rate.limited) {
+      res.setHeader("Retry-After", String(rate.retryAfter));
+      return sendJson(req, res, 429, { error: "Too many prompt requests. Wait a moment and try again." });
+    }
+    recordHit(promptHits, ip, PROMPT_RATE_WINDOW_MS);
+
+    const rawText = typeof req.body?.text === "string" ? req.body.text.trim() : "";
+    if (!rawText) {
+      return sendJson(req, res, 400, { error: "Speak or type something first." });
+    }
+    if (rawText.length > PROMPT_MAX_CHARS) {
+      return sendJson(req, res, 400, { error: `Text is too long (max ${PROMPT_MAX_CHARS} characters).` });
+    }
+    const rawStyle = typeof req.body?.style === "string" ? req.body.style.trim().toLowerCase() : "detailed";
+    const style = Object.hasOwn(PROMPT_STYLES, rawStyle) ? rawStyle : "detailed";
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      return sendJson(req, res, 503, { error: "Gemini API key is not set. Add GEMINI_API_KEY in Settings > Secrets." });
+    }
+
+    const systemInstruction = [
+      "You are an expert multilingual prompt engineer.",
+      "The user may speak or write in Hindi, Hinglish, Marathi, Urdu, Spanish, Arabic, English, or any mixed language, often with voice-recognition typos or filler words.",
+      "Understand the exact intent and transform it into ONE polished, ready-to-use ENGLISH prompt.",
+      PROMPT_STYLES[style],
+      "Output ONLY the final English prompt itself — no greeting, no explanation, no quotes, and no markdown label like 'Prompt:'."
+    ].join(" ");
+
+    let timer = 0;
+    try {
+      const work = ai.interactions.create({
+        model: "gemini-helium",
+        input: rawText,
+        system_instruction: systemInstruction,
+        generation_config: { thinking_level: "low" },
+        store: false
+      });
+      const timeoutPromise = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          const e = new Error("Prompt generation timed out");
+          e.name = "AbortError";
+          reject(e);
+        }, PROMPT_TIMEOUT_MS);
+      });
+      const interaction = await Promise.race([work, timeoutPromise]);
+      const prompt = (interaction?.output_text || "").trim();
+      if (!prompt) {
+        return sendJson(req, res, 502, { error: "Could not generate a prompt. Try again." });
+      }
+      return sendJson(req, res, 200, { prompt, style });
+    } catch (err) {
+      const status = err?.status || err?.statusCode || 0;
+      const timedOut = err?.name === "AbortError";
+      logEvent("error", "prompt.gemini", { status, timedOut, message: err?.message || "Gemini error", role: req.session.role });
+      if (timedOut) {
+        return sendJson(req, res, 504, { error: "Prompt generation timed out. Try again." });
+      }
+      if (status === 429) {
+        return sendJson(req, res, 429, { error: "Rate limit reached. Wait a moment and try again." });
+      }
+      if (status === 400 || status === 403) {
+        return sendJson(req, res, 502, { error: "Check GEMINI_API_KEY in Settings > Secrets and try again." });
+      }
+      return sendJson(req, res, 502, { error: "Prompt generator failed. Try again." });
+    } finally {
+      clearTimeout(timer);
+    }
   });
 
   // Rate-limited structured error logging endpoint (sanitized fields only)
@@ -326,6 +573,12 @@ export function createApp() {
 
   // Never expose server.js, package.json, .env, or unknown /api routes
   app.use("/api", (req, res) => sendJson(req, res, 404, { error: "Not found" }));
+
+  app.get([...PWA_ASSETS.keys()], (req, res) => {
+    const spec = PWA_ASSETS.get(req.path);
+    if (!spec) return res.status(404).end();
+    return sendPwaAsset(req, res, spec);
+  });
 
   app.get(["/", "/index.html"], sendIndex);
   app.use((req, res) => {

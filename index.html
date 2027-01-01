@@ -21,8 +21,17 @@
   });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono&display=swap">
+<meta name="theme-color" content="#15803d">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SyncPad">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <script>
   // Your saved choice, otherwise follow the phone or PC setting
   let savedTheme = null;
@@ -31,106 +40,162 @@
     savedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 </script>
 <style>
-  :root { color-scheme: light; --bg: #ffffff; --bar: #f0f4f9; --head: #f8f9fa; --grid: #e2e3e3; --line: #c7c9cc;
-          --text: #1f1f1f; --muted: #5f6368; --accent: #188038; --on-accent: #ffffff; --tab: #e6f4ea;
-          --bad: #c5221f; --warn: #b06000; --toast-accent: #81c995; --shadow: 0 6px 24px rgba(0,0,0,.22); }
-  :root[data-theme="dark"] { color-scheme: dark; --bg: #000000; --bar: #1e1f20; --head: #131314; --grid: #2d2f31;
-          --line: #444746; --text: #e8eaed; --muted: #9aa0a6; --accent: #81c995; --on-accent: #000000;
-          --tab: #17301f; --bad: #f28b82; --warn: #fdd663; --toast-accent: #188038; --shadow: 0 6px 28px rgba(0,0,0,.8); }
+  :root { color-scheme: light; --bg: #f6f8f7; --surface: #ffffff; --bar: #edf2ef; --head: #f3f6f4; --grid: #e3e8e5; --line: #d2dad5;
+          --text: #111814; --muted: #56635b; --accent: #15803d; --on-accent: #ffffff; --tab: #e4f3e8;
+          --bad: #b91c1c; --warn: #a16207; --toast-accent: #6ee79c; --shadow: 0 12px 32px rgba(17,24,20,.16);
+          --ui-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+          --mono-font: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #0b0f0d; --surface: #111714; --bar: #19211d; --head: #101512; --grid: #202924;
+          --line: #2c3831; --text: #ebf2ed; --muted: #8ea095; --accent: #6ee79c; --on-accent: #06180d;
+          --tab: #14301f; --bad: #f87171; --warn: #fbbf24; --toast-accent: #15803d; --shadow: 0 14px 36px rgba(0,0,0,.72); }
 
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
          padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-         background: var(--bg); color: var(--text); font-family: Roboto, Arial, system-ui, sans-serif;
-         -webkit-tap-highlight-color: transparent; }
-  .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+         background: var(--bg); color: var(--text); font-family: var(--ui-font);
+         -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+  .i { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
        stroke-linecap: round; stroke-linejoin: round; }
-  button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: transparent;
-           color: inherit; font: 500 14px/1.2 Roboto, Arial, system-ui, sans-serif; cursor: pointer;
-           touch-action: manipulation; }
-  button:active:not(:disabled) { transform: scale(.97); }
-  button:disabled { opacity: .5; cursor: default; }
+  button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; background: transparent;
+           color: inherit; font: 600 13.5px/1.2 var(--ui-font); cursor: pointer;
+           touch-action: manipulation; transition: background-color .15s, border-color .15s, opacity .15s, transform .1s; }
+  button:active:not(:disabled) { transform: scale(.96); }
+  button:disabled { opacity: .48; cursor: default; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .primary { min-height: 48px; padding: 0 20px; border-radius: 24px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  .primary { min-height: 46px; padding: 0 18px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
   .primary.danger { background: var(--bad); }
-  .tool { min-height: 48px; padding: 0 16px; border-radius: 24px; background: var(--bar); }
-  .icon-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; }
+  .tool { min-height: 46px; padding: 0 15px; border-radius: 14px; background: var(--bar); border: 1px solid color-mix(in srgb, var(--line) 75%, transparent); }
+  .icon-btn { flex: none; width: 40px; height: 40px; border-radius: 12px; color: var(--text); }
   @media (hover: hover) {
-    .tool:hover, .icon-btn:hover, .chip:hover { background: color-mix(in srgb, var(--text) 9%, var(--bar)); }
-    .primary:hover { filter: brightness(.92); }
-    :root[data-theme="dark"] .primary:hover { filter: brightness(1.12); }
+    .tool:hover, .icon-btn:hover, .chip:hover { background: color-mix(in srgb, var(--text) 7%, var(--bar)); }
+    .primary:hover { filter: brightness(.93); }
+    :root[data-theme="dark"] .primary:hover { filter: brightness(1.08); }
   }
 
   /* header */
-  header { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 8px 8px 12px; }
-  .avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-            background: var(--accent); color: var(--on-accent); font-size: 20px; font-weight: 700;
+  header { display: flex; align-items: center; gap: 8px; min-height: 58px;
+           padding: max(8px, env(safe-area-inset-top)) 10px 8px 12px; background: var(--bg); }
+  .avatar { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+            background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 700;
+            box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent);
             user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-  .title { flex: none; }
-  h1 { margin: 0; font-size: 22px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
-  .owner { margin: 0; font-size: 13px; font-weight: 500; color: var(--accent); }
-  .pill { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 40vw; min-height: 36px; padding: 0 12px;
-          gap: 7px; border: 1px solid var(--line); border-radius: 18px; font-size: 12px; color: var(--muted); }
+  .title { flex: none; min-width: 0; }
+  h1 { margin: 0; font-size: 17px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; }
+  .owner { margin: 1px 0 0; font-size: 11px; font-weight: 600; color: var(--accent); letter-spacing: .01em; }
+  .pill { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 34vw; min-height: 34px; padding: 0 8px;
+          gap: 6px; border: 0; border-radius: 10px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .pill:hover { background: var(--bar); }
   #status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
   .pill[data-state="ok"] .dot { background: var(--accent); }
   .pill[data-state="warn"] .dot { background: var(--warn); }
   .pill[data-state="err"] .dot { background: var(--bad); }
-  .pill[data-state="err"] { color: var(--bad); border-color: var(--bad); }
+  .pill[data-state="err"] { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
   .pill[data-state="busy"] .dot { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+  .install-pill { flex: none; min-height: 34px; padding: 0 11px; gap: 5px; border-radius: 10px;
+                  background: var(--tab); color: var(--accent); font-size: 12px; font-weight: 700;
+                  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); white-space: nowrap; }
+  .install-pill .i { width: 15px; height: 15px; }
+  .header-extra { display: none; }
+  #moreBtn { display: inline-flex; }
 
   /* text toolbar */
-  .toolbar { display: flex; gap: 6px; margin: 0 8px 8px; }
-  .toolbar .primary { flex: 1.6 1 0; gap: 6px; min-height: 54px; padding: 0 10px; border-radius: 16px; font-size: 15px; white-space: nowrap; }
-  @media (max-width: 359px) { .toolbar .primary { font-size: 14px; } }
-  .toolbar .tool { flex: 1; flex-direction: column; gap: 4px; min-height: 54px; padding: 0 6px; border-radius: 16px; font-size: 11px; }
+  .toolbar { display: flex; gap: 6px; margin: 0 10px 8px; }
+  .toolbar .primary { flex: 1.45 1 0; gap: 6px; min-height: 50px; padding: 0 10px; border-radius: 14px; font-size: 13.5px; white-space: nowrap;
+                      box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .toolbar .tool { flex: 1 1 0; flex-direction: column; gap: 3px; min-height: 50px; padding: 4px 4px;
+                   border-radius: 14px; background: var(--surface); border: 1px solid var(--line);
+                   font-size: 10.5px; font-weight: 600; color: var(--text); white-space: nowrap; }
+  .toolbar .tool .i { width: 18px; height: 18px; }
   .toolbar .danger-text { color: var(--bad); }
+  .toolbar .mic-btn { background: var(--tab); border-color: color-mix(in srgb, var(--accent) 28%, transparent); color: var(--accent); }
+  .toolbar .mic-btn.listening { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); border-color: var(--bad); color: var(--bad); }
+  .toolbar .mic-btn.listening .i { animation: pulse 1s ease-in-out infinite; }
+  @media (max-width: 359px) { .toolbar .primary { font-size: 12.5px; padding: 0 8px; } .toolbar .tool { font-size: 10px; } }
 
-  #error { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 14px; border-block: 1px solid var(--bad);
-           background: color-mix(in srgb, var(--bad) 9%, var(--bg)); color: var(--bad); font-size: 13px; }
+  /* voice panel (clean 3-row mobile layout) */
+  #voiceBar { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin: 0 10px 8px;
+              border: 1px solid var(--line); border-radius: 16px; background: var(--surface); font-size: 12px;
+              box-shadow: 0 4px 16px rgba(0,0,0,.06); animation: fade .16s ease-out; }
+  .voice-top { display: flex; align-items: center; gap: 8px; }
+  .voice-state { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; color: var(--text);
+                 min-width: 0; flex: 1; }
+  .voice-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  #voiceBar[data-state="listen"] .voice-dot { background: var(--bad); animation: pulse 1s ease-in-out infinite; }
+  #voiceBar[data-state="busy"] .voice-dot { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+  #voiceBar[data-state="ok"] .voice-dot { background: var(--accent); }
+  #voiceBar[data-state="err"] .voice-dot { background: var(--bad); }
+  #voiceBar[data-state="err"] .voice-state { color: var(--bad); }
+  #voiceStatus { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .voice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .voice-prompt-row { display: flex; align-items: center; gap: 7px; }
+  .voice-select { min-height: 36px; width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 11px;
+                  background: var(--head); color: var(--text); font: 500 12.5px var(--ui-font); min-width: 0; }
+  #voicePromptStyle { flex: 1; }
+  .voice-actions { display: flex; align-items: center; gap: 8px; }
+  #voiceToggle { flex: 1; min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 13.5px; white-space: nowrap; }
+  #voiceToggle.listening { background: var(--bad); color: #ffffff; }
+  #voiceMakePrompt { flex: 1; min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; white-space: nowrap; }
+  #voicePreview { padding: 8px 10px; border-radius: 10px; background: var(--head); border: 1px solid var(--grid);
+                  color: var(--text); font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
+                  max-height: 84px; overflow-y: auto; }
+  #voiceClose { width: 34px; height: 34px; border-radius: 10px; background: var(--bar); }
+  .voice-hint { color: var(--muted); font-size: 11px; line-height: 1.4; }
+  .voice-chip { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px;
+                background: var(--head); color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .voice-chip[aria-pressed="true"] { background: var(--tab); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  #voiceDl { width: 100%; height: 5px; accent-color: var(--accent); margin: 0; border-radius: 99px; }
+
+  #error { display: flex; align-items: center; gap: 10px; margin: 0 10px 8px; padding: 9px 12px; border: 1px solid var(--bad);
+           border-radius: 12px; background: color-mix(in srgb, var(--bad) 9%, var(--surface)); color: var(--bad); font-size: 13px; }
   #errtext { flex: 1; min-width: 0; max-height: 20vh; overflow: auto; overflow-wrap: anywhere; }
-  #retry { flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--bad); border-radius: 18px; color: var(--bad); }
+  #retry { flex: none; min-height: 34px; padding: 0 14px; border: 1px solid var(--bad); border-radius: 10px; color: var(--bad); font-weight: 700; }
 
   /* the sheet */
-  main { flex: 1; min-height: 140px; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+  main { flex: 1; min-height: 140px; display: flex; flex-direction: column; margin: 0 10px;
+         border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; overflow: hidden; background: var(--surface); }
   .fbar { flex: none; display: flex; align-items: center; height: 34px; background: var(--head);
-          border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
-  #namebox { flex: none; width: 44px; height: 100%; display: grid; place-items: center; border-right: 1px solid var(--line); }
-  .fx { padding: 0 10px; font-style: italic; font-family: Georgia, serif; }
-  #linepreview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre;
-                 font-family: "Roboto Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--text); }
-  .cells { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
-  .cells:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
-  #rows, textarea { margin: 0; font: 16px/28px "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+          border-bottom: 1px solid var(--grid); font-size: 12px; color: var(--muted); }
+  #namebox { flex: none; width: 44px; height: 100%; display: grid; place-items: center; border-right: 1px solid var(--grid);
+             font-family: var(--mono-font); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .fx { padding: 0 10px; font-style: italic; font-family: Georgia, serif; opacity: .75; }
+  #linepreview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; padding-right: 10px;
+                 font-family: var(--mono-font); font-size: 12px; color: var(--text); }
+  .cells { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; background: var(--surface); }
+  .cells:focus-within { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+  #rows, textarea { margin: 0; font: 14.5px/28px var(--mono-font);
                     background-image: linear-gradient(var(--grid) 1px, transparent 1px);
                     background-size: 100% 28px; background-position: 0 27px; }
-  #rows { width: 44px; flex: none; overflow: hidden; text-align: center; font-size: 12px; color: var(--muted);
-          background-color: var(--head); border-right: 1px solid var(--line); user-select: none; }
-  textarea { flex: 1; min-width: 0; resize: none; padding: 0 8px; border: 0; outline: 0; border-radius: 0;
+  #rows { width: 44px; flex: none; overflow: hidden; text-align: center; font-size: 11px; color: var(--muted);
+          background-color: var(--head); border-right: 1px solid var(--grid); user-select: none; font-variant-numeric: tabular-nums; }
+  textarea { flex: 1; min-width: 0; resize: none; padding: 0 10px; border: 0; outline: 0; border-radius: 0;
              background-color: transparent; background-attachment: local; color: var(--text);
              caret-color: var(--accent); white-space: pre; overflow: auto; tab-size: 4; font-variant-ligatures: none; }
-  textarea::placeholder { color: var(--muted); }
+  textarea::placeholder { color: var(--muted); font-family: var(--ui-font); font-size: 13.5px; }
   #mark { display: none; position: absolute; left: 0; right: 0; top: 0; height: 28px; pointer-events: none;
-          border-block: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-          background: linear-gradient(to right, color-mix(in srgb, var(--accent) 28%, transparent) 44px,
-                                                color-mix(in srgb, var(--accent) 8%, transparent) 44px); }
+          border-block: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+          background: linear-gradient(to right, color-mix(in srgb, var(--accent) 20%, transparent) 44px,
+                                                color-mix(in srgb, var(--accent) 6%, transparent) 44px); }
   .cells:focus-within #mark { display: block; }
 
   /* footer and tabs */
-  footer { flex: none; border-top: 1px solid var(--line); background: var(--head); padding-bottom: env(safe-area-inset-bottom); }
-  #count { display: block; padding: 4px 12px; text-align: right; font-size: 12px; color: var(--muted); }
-  #tabs { display: flex; }
-  #tabs button { position: relative; flex: 1; flex-direction: column; gap: 3px; min-height: 58px; border-radius: 0;
-                 font-size: 12px; color: var(--muted); }
+  footer { flex: none; border-top: 1px solid var(--line);
+           background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(12px);
+           padding-bottom: env(safe-area-inset-bottom); }
+  #count { display: block; padding: 4px 14px; text-align: right; font-size: 11px; font-weight: 500;
+           color: var(--muted); font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--grid); }
+  #tabs { display: flex; padding: 4px 6px 2px; gap: 4px; }
+  #tabs button { position: relative; flex: 1; flex-direction: column; gap: 3px; min-height: 54px; border-radius: 12px;
+                 font-size: 11.5px; font-weight: 500; color: var(--muted); }
   @media (max-width: 400px) { #tabs button { font-size: 11px; padding: 0 2px; } }
   #tabs button.active { background: var(--tab); color: var(--accent); font-weight: 700; }
-  #tabs button.active::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px;
+  #tabs button.active::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 2.5px;
                                 border-radius: 0 0 3px 3px; background: var(--accent); }
-  #tabs button.unsaved::after { content: ""; position: absolute; top: 9px; right: calc(50% - 24px); width: 8px; height: 8px;
+  #tabs button.unsaved::after { content: ""; position: absolute; top: 8px; right: calc(50% - 22px); width: 7px; height: 7px;
                                 border-radius: 50%; background: var(--warn); }
   #sheetSkel { position: absolute; inset: 0 0 0 44px; padding: 14px 12px; display: flex; flex-direction: column;
-               gap: 14px; background: var(--bg); pointer-events: none; z-index: 1; }
+               gap: 14px; background: var(--surface); pointer-events: none; z-index: 1; }
   .sbar { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--bar) 30%, var(--grid) 50%, var(--bar) 70%);
           background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
   #ghBar { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin: 0 8px 8px;
@@ -175,10 +240,10 @@
   .pane-in { animation: fade .16s ease-out; }
 
   /* media */
-  #media { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
-  #mediaScroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 12px 16px; }
-  .upload { display: flex; flex-direction: column; gap: 14px; margin: 12px 0 4px; padding: 16px;
-            border: 2px dashed var(--line); border-radius: 16px; background: var(--head); transition: border-color .15s, background-color .15s; }
+  #media { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--bg); }
+  #mediaScroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 10px 16px; }
+  .upload { display: flex; flex-direction: column; gap: 14px; margin: 10px 0 4px; padding: 16px;
+            border: 1.5px dashed var(--line); border-radius: 16px; background: var(--surface); transition: border-color .15s, background-color .15s; }
   body.dragging .upload { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg)); }
   .upload strong { display: block; margin-bottom: 4px; font-size: 16px; }
   .upload-text span { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); }
@@ -227,54 +292,73 @@
   #emptyAction { margin-top: 4px; min-height: 40px; padding: 0 18px; border-radius: 20px; }
   #more { display: flex; margin: 14px auto 0; background: var(--bar); border-radius: 24px; min-height: 46px; padding: 0 24px; }
 
-  /* dialogs, viewer, toasts, drop overlay */
-  dialog { max-width: min(420px, 92vw); padding: 20px; border: 1px solid var(--line); border-radius: 18px;
-           background: var(--bg); color: var(--text); box-shadow: var(--shadow); }
-  dialog::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
-  dialog h2 { margin: 0 0 8px; font-size: 18px; overflow-wrap: anywhere; }
-  dialog p { margin: 0 0 18px; font-size: 14px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  /* dialogs, sheets, viewer, toasts, drop overlay */
+  dialog { max-width: min(420px, 92vw); padding: 20px; border: 1px solid var(--line); border-radius: 20px;
+           background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+  dialog::backdrop { background: rgba(0,0,0,.52); backdrop-filter: blur(4px); }
+  dialog h2 { margin: 0 0 8px; font-size: 18px; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+  dialog p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
   .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .sheet-dlg { width: min(420px, 96vw); max-width: 96vw; margin: auto auto 12px; padding: 14px; border-radius: 22px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px;
+                border-bottom: 1px solid var(--grid); margin-bottom: 8px; }
+  .sheet-head strong { font-size: 15px; }
+  .menu-list { display: flex; flex-direction: column; gap: 4px; }
+  .menu-item { width: 100%; justify-content: flex-start; gap: 12px; min-height: 48px; padding: 0 14px;
+               border-radius: 13px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .menu-item:hover { background: var(--bar); }
+  .menu-item.accent { background: var(--tab); color: var(--accent); }
+  .menu-item.danger { color: var(--bad); }
+  .install-steps { display: flex; flex-direction: column; gap: 10px; margin: 0 0 18px; }
+  .install-step { display: flex; align-items: flex-start; gap: 11px; padding: 10px 12px; border-radius: 13px;
+                  background: var(--head); border: 1px solid var(--grid); font-size: 13.5px; line-height: 1.45; }
+  .step-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+              background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; }
   #viewer { width: min(1000px, 96vw); max-width: none; height: min(88vh, 900px); padding: 0; overflow: hidden; }
   #viewer[open] { display: flex; flex-direction: column; }
   .vbar { flex: none; display: flex; align-items: center; gap: 2px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--line); }
-  #vname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  #vname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .vbar a { display: inline-flex; align-items: center; justify-content: center; color: inherit; }
   .vbar .danger-text { color: var(--bad); }
   .vstage { position: relative; flex: 1; min-height: 160px; display: grid; place-items: center; background: var(--head); }
   #vimg { max-width: 100%; max-height: 100%; object-fit: contain; opacity: 0; transition: opacity .18s ease-out; }
   #vimg.ready { opacity: 1; }
   #vspin { position: absolute; }
-  .vnav { position: absolute; top: 50%; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%;
-          border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); }
+  .vnav { position: absolute; top: 50%; width: 46px; height: 46px; margin-top: -23px; border-radius: 50%;
+          border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 90%, transparent); }
   #vprev { left: 10px; } #vnext { right: 10px; }
   #vmeta { flex: none; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-  #toasts { position: fixed; inset: auto 0 calc(96px + env(safe-area-inset-bottom)) 0; z-index: 80; display: flex;
+  #toasts { position: fixed; inset: auto 0 calc(84px + env(safe-area-inset-bottom)) 0; z-index: 80; display: flex;
             flex-direction: column; align-items: center; gap: 8px; width: auto; height: auto; margin: 0; padding: 0 12px;
             border: 0; background: transparent; color: inherit; overflow: visible; pointer-events: none; }
-  .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: min(480px, 100%); padding: 12px 16px;
-           border-radius: 12px; background: var(--text); color: var(--bg); font-size: 14px; line-height: 1.35;
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: min(460px, 100%); padding: 11px 15px;
+           border-radius: 13px; background: var(--text); color: var(--bg); font-size: 13.5px; font-weight: 500; line-height: 1.35;
            box-shadow: var(--shadow); animation: toast-in .2s ease-out; }
-  .toast.err { background: var(--bad); color: var(--on-accent); }
-  .toast button { flex: none; min-height: 32px; padding: 0 10px; border-radius: 8px; font-weight: 700; color: var(--toast-accent); }
+  .toast.err { background: var(--bad); color: #ffffff; }
+  .toast button { flex: none; min-height: 30px; padding: 0 10px; border-radius: 8px; font-weight: 700; color: var(--toast-accent); }
   #drop { position: fixed; inset: 8px; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 10px;
-          border: 4px dashed var(--accent); border-radius: 20px; font-size: 18px; font-weight: 700; color: var(--accent);
-          background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(2px); pointer-events: none; }
-  #drop .i { width: 48px; height: 48px; }
+          border: 3px dashed var(--accent); border-radius: 20px; font-size: 17px; font-weight: 700; color: var(--accent);
+          background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(4px); pointer-events: none; }
+  #drop .i { width: 46px; height: 46px; }
 
   /* password lock */
   #app { display: contents; }
-  #lock { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: var(--bg); overflow: auto; }
-  #lockForm { width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-  #lockForm .avatar { width: 64px; height: 64px; font-size: 30px; }
-  #lockForm h2 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
-  #lockForm p { margin: 0; font-size: 14px; color: var(--muted); }
-  .pw { width: 100%; display: flex; align-items: center; min-height: 54px; padding: 0 6px 0 20px; border: 1px solid var(--line); border-radius: 27px; }
-  .pw:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .pw input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 400 16px Roboto, Arial, system-ui, sans-serif; }
-  #pwToggle { min-height: 42px; padding: 0 14px; border-radius: 21px; color: var(--muted); }
-  #lockForm .primary { width: 100%; min-height: 54px; font-size: 16px; }
-  .keep { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); cursor: pointer; }
-  .keep input { width: 18px; height: 18px; accent-color: var(--accent); }
+  #lock { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px;
+          background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 10%, var(--bg)), var(--bg) 62%); overflow: auto; }
+  #lockForm { width: min(360px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center;
+              padding: 28px 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  #lockForm .avatar { width: 60px; height: 60px; border-radius: 17px; font-size: 28px; }
+  #lockForm h2 { margin: 0; font-size: 23px; letter-spacing: -0.02em; }
+  #lockForm p { margin: 0; font-size: 13.5px; color: var(--muted); }
+  .pw { width: 100%; display: flex; align-items: center; min-height: 50px; padding: 0 6px 0 16px;
+        border: 1px solid var(--line); border-radius: 14px; background: var(--head); }
+  .pw:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent); }
+  .pw input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 400 16px var(--ui-font); }
+  #pwToggle { min-height: 38px; padding: 0 12px; border-radius: 10px; color: var(--muted); font-size: 12.5px; }
+  #lockForm .primary { width: 100%; min-height: 50px; font-size: 15px; border-radius: 14px; }
+  #lockInstallBtn { width: 100%; min-height: 42px; border-radius: 12px; }
+  .keep { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+  .keep input { width: 17px; height: 17px; accent-color: var(--accent); }
   #lockError { min-height: 18px; font-size: 13px; color: var(--bad); }
   .shake { animation: shake .3s; }
 
@@ -287,19 +371,28 @@
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition: none !important; } }
 
   @media (min-width: 640px) {
-    .toolbar { margin: 0 12px 10px; }
-    .toolbar .primary { flex: 0 0 150px; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 24px; font-size: 14px; }
-    .toolbar .tool { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 24px; font-size: 14px; }
-    .pill { max-width: 320px; }
-    footer { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
-    #tabs button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 46px; padding: 0 22px; font-size: 14px; }
+    header { padding: max(10px, env(safe-area-inset-top)) 14px 10px; gap: 10px; }
+    .header-extra { display: contents; }
+    #moreBtn { display: none; }
+    .toolbar { margin: 0 14px 10px; gap: 8px; }
+    .toolbar .primary { flex: 0 0 148px; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 14px; font-size: 13.5px; }
+    .toolbar .tool { flex: 0 0 auto; flex-direction: row; gap: 7px; min-height: 46px; padding: 0 16px; border-radius: 14px; font-size: 13.5px; }
+    #voiceBar { margin: 0 14px 10px; }
+    #ghBar { margin: 0 14px 10px; }
+    main { margin: 0 14px; }
+    #mediaScroll { padding: 0 14px 16px; }
+    .pill { max-width: 300px; }
+    footer { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; padding-right: 12px; }
+    #count { border-bottom: 0; }
+    #tabs { padding: 0; gap: 2px; }
+    #tabs button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 0; font-size: 13.5px; }
     #tabs button.active::before { top: auto; bottom: 0; left: 0; right: 0; border-radius: 3px 3px 0 0; }
-    #tabs button.unsaved::after { top: 50%; right: 8px; margin-top: -4px; }
+    #tabs button.unsaved::after { top: 50%; right: 8px; margin-top: -3.5px; }
     .upload { flex-direction: row; align-items: center; justify-content: space-between; }
     .search { order: 0; flex: 1 1 0; }
     #mediaRefresh { margin-left: 0; }
     .upload-actions { flex-direction: row; }
-    #toasts { bottom: 76px; }
+    #toasts { bottom: 72px; }
   }
 </style>
 </head>
@@ -327,6 +420,10 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M18 8.5c0 4.5-6 3.5-12 7"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-phone-dl" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9.5 11.5 12 14l2.5-2.5M10 18.5h4"/></symbol>
 </svg>
 
   <div id="app" inert>
@@ -337,16 +434,79 @@
       <p class="owner">by Sumit</p>
     </div>
     <button id="syncpill" class="pill" data-state="idle"><span class="dot"></span><span id="status" role="status"></span></button>
-    <button id="ghToggleBtn" class="icon-btn" type="button" aria-label="Show GitHub" title="Show/Hide GitHub" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-branch"/></svg></button>
-    <button id="backupBtn" class="icon-btn" aria-label="Export backup" title="Export backup (JSON)"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+    <button id="installBtn" class="install-pill" type="button" aria-label="Install app" title="Install SyncPad on your phone" hidden><svg class="i" aria-hidden="true"><use href="#i-phone-dl"/></svg><span>Install</span></button>
+    <div class="header-extra">
+      <button id="ghToggleBtn" class="icon-btn" type="button" aria-label="Show GitHub" title="Show/Hide GitHub" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-branch"/></svg></button>
+      <button id="backupBtn" class="icon-btn" aria-label="Export backup" title="Export backup (JSON)"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg></button>
+    </div>
     <button id="theme" class="icon-btn"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button>
-    <button id="lockBtn" class="icon-btn" aria-label="Lock" title="Lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></button>
+    <div class="header-extra">
+      <button id="lockBtn" class="icon-btn" aria-label="Lock" title="Lock"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg></button>
+    </div>
+    <button id="moreBtn" class="icon-btn" type="button" aria-label="More options" title="More options"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
   </header>
   <div class="toolbar" id="textbar">
     <button id="copy" class="primary"><svg class="i" aria-hidden="true"><use id="copyIcon" href="#i-copy"/></svg><span id="copyLabel">Copy all</span></button>
+    <button id="micBtn" class="tool mic-btn" type="button" title="Voice dictation (Alt+M)" aria-label="Voice dictation" aria-pressed="false"><svg class="i" aria-hidden="true"><use id="micIcon" href="#i-mic"/></svg><span id="micLabel">Speak</span></button>
     <button id="save" class="tool"><svg class="i" aria-hidden="true"><use href="#i-save"/></svg><span>Save</span></button>
     <button id="pull" class="tool"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg><span>Refresh</span></button>
     <button id="clear" class="tool danger-text"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg><span>Clear</span></button>
+  </div>
+  <div id="voiceBar" data-state="idle" hidden>
+    <div class="voice-top">
+      <span class="voice-state"><span class="voice-dot" aria-hidden="true"></span><span id="voiceStatus" role="status">Ready to dictate</span></span>
+      <button id="voiceClose" class="icon-btn" type="button" aria-label="Close voice panel" title="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="voice-grid">
+      <select id="voiceLang" class="voice-select" aria-label="Spoken language">
+        <option value="auto">Auto (Device)</option>
+        <option value="en-US">English (US)</option>
+        <option value="en-IN">English (India)</option>
+        <option value="hi-IN">Hindi</option>
+        <option value="es-ES">Spanish</option>
+        <option value="fr-FR">French</option>
+        <option value="de-DE">German</option>
+        <option value="ar-SA">Arabic</option>
+        <option value="ru-RU">Russian</option>
+        <option value="pt-BR">Portuguese</option>
+        <option value="bn-IN">Bengali</option>
+        <option value="ta-IN">Tamil</option>
+        <option value="te-IN">Telugu</option>
+        <option value="mr-IN">Marathi</option>
+        <option value="gu-IN">Gujarati</option>
+        <option value="ur-PK">Urdu</option>
+        <option value="ja-JP">Japanese</option>
+        <option value="ko-KR">Korean</option>
+        <option value="zh-CN">Chinese</option>
+        <option value="tr-TR">Turkish</option>
+        <option value="id-ID">Indonesian</option>
+        <option value="it-IT">Italian</option>
+        <option value="uk-UA">Ukrainian</option>
+        <option value="uz-UZ">Uzbek</option>
+      </select>
+      <select id="voiceEngine" class="voice-select" aria-label="Speech engine">
+        <option value="tinyasr-wasm">TinyASR (On-Device)</option>
+        <option value="browser">Browser</option>
+        <option value="tinyasr-server" hidden>TinyASR (Server)</option>
+      </select>
+    </div>
+    <div class="voice-prompt-row">
+      <button id="voicePromptMode" class="voice-chip" type="button" aria-pressed="true" title="Convert speech into a clean English prompt">→ EN Prompt</button>
+      <select id="voicePromptStyle" class="voice-select" aria-label="English prompt style">
+        <option value="detailed">Detailed</option>
+        <option value="concise">Short</option>
+        <option value="coding">Coding</option>
+        <option value="image">Image/Video</option>
+        <option value="chat">Chat/Email</option>
+      </select>
+    </div>
+    <progress id="voiceDl" max="1" value="0" hidden></progress>
+    <div class="voice-actions">
+      <button id="voiceToggle" class="primary" type="button"><svg class="i" aria-hidden="true"><use id="voiceToggleIcon" href="#i-mic"/></svg><span id="voiceToggleLabel">Start</span></button>
+      <button id="voiceMakePrompt" class="tool" type="button" title="Turn spoken or selected text into an English prompt">Make Prompt</button>
+    </div>
+    <div id="voicePreview" hidden></div>
+    <span id="voiceHint" class="voice-hint">On-device TinyASR — downloads language pack once (~32 MB), then works offline.</span>
   </div>
   <div id="ghBar" hidden>
     <div class="gh-top">
@@ -458,6 +618,26 @@
     </div>
     <div id="vmeta"></div>
   </dialog>
+  <dialog id="menuDlg" class="sheet-dlg" aria-label="More options">
+    <div class="sheet-head">
+      <strong>SyncPad Menu</strong>
+      <button id="menuClose" class="icon-btn" type="button" aria-label="Close menu"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="menu-list">
+      <button id="menuInstall" class="menu-item accent" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-phone-dl"/></svg><span>Install app on phone</span></button>
+      <button id="menuGh" class="menu-item" type="button"><svg class="i" aria-hidden="true"><use href="#i-branch"/></svg><span id="menuGhLabel">Show GitHub</span></button>
+      <button id="menuBackup" class="menu-item" type="button"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Export backup (JSON)</span></button>
+      <button id="menuLock" class="menu-item danger" type="button"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg><span>Lock SyncPad</span></button>
+    </div>
+  </dialog>
+  <dialog id="installDlg" aria-label="Install SyncPad">
+    <h2 id="installDlgTitle">Install SyncPad</h2>
+    <p id="installDlgIntro">Add SyncPad to your home screen for quick full-screen access.</p>
+    <div class="install-steps" id="installSteps"></div>
+    <div class="dlg-actions">
+      <button id="installDlgClose" type="button" class="primary">Got it</button>
+    </div>
+  </dialog>
   <div id="toasts" aria-live="polite" popover="manual"></div>
   <div id="drop" hidden><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg>Drop files to upload to Media</div>
   <div id="lock">
@@ -471,6 +651,7 @@
       </div>
       <div id="lockError" role="alert"></div>
       <button type="submit" class="primary">Unlock</button>
+      <button type="button" id="lockInstallBtn" class="tool" hidden><svg class="i" aria-hidden="true"><use href="#i-phone-dl"/></svg><span>Install app on phone</span></button>
       <label class="keep"><input type="checkbox" id="keep" checked> Keep me unlocked on this device</label>
     </form>
   </div>
@@ -710,7 +891,7 @@ document.addEventListener("selectionchange", () => { if (document.activeElement 
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#000000" : "#ffffff";
+  document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#0b0f0d" : "#15803d";
   $("theme").querySelector("use").setAttribute("href", theme === "dark" ? "#i-sun" : "#i-moon");
   const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   $("theme").setAttribute("aria-label", label);
@@ -911,7 +1092,7 @@ function renderGitHub() {
   $("ghToggleBtn").title = isGH ? "Hide GitHub" : "Show GitHub";
   if (!isGH) {
     editor.readOnly = false;
-    $("save").hidden = $("clear").hidden = false;
+    $("micBtn").hidden = $("save").hidden = $("clear").hidden = false;
     return;
   }
   const raw = slots[GITHUB_SLOT].text;
@@ -919,7 +1100,7 @@ function renderGitHub() {
   if (!ghData) {
     ghRawMode = Boolean(raw.trim());
     editor.readOnly = false;
-    $("save").hidden = $("clear").hidden = false;
+    $("micBtn").hidden = $("save").hidden = $("clear").hidden = false;
     $("ghRepoSelect").hidden = $("ghBadge").hidden = $("ghMsg").hidden = $("ghSearchBtn").hidden = $("ghSearchWrap").hidden = $("ghFiles").hidden = true;
     $("ghEmptyRefresh").hidden = ghRawMode;
     $("ghInfo").textContent = ghRawMode ? "Raw text in GitHub slot" : "No GitHub push yet — run the sync workflow from your repo.";
@@ -930,8 +1111,10 @@ function renderGitHub() {
   }
   $("ghEmptyRefresh").hidden = true;
   ghRawMode = false;
+  stopVoice();
+  $("voiceBar").hidden = true;
   editor.readOnly = true;
-  $("save").hidden = $("clear").hidden = true;
+  $("micBtn").hidden = $("save").hidden = $("clear").hidden = true;
 
   const repoNames = Object.keys(ghData.repos);
   if (repoNames.length <= 1) ghAllRepos = false;
@@ -1300,6 +1483,10 @@ addEventListener("keydown", e => {
     e.preventDefault();
     toggleHiddenGitHub();
   }
+  if (e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === "KeyM" && !mediaOpen) {
+    e.preventDefault();
+    toggleVoiceFromButton();
+  }
 });
 
 // Secret access: 5 rapid taps/clicks on the header "S" avatar toggles the hidden GitHub view
@@ -1378,6 +1565,10 @@ async function storageCall(request, seconds) {
 
 function showMedia(open) {
   mediaOpen = open;
+  if (open) {
+    stopVoice();
+    $("voiceBar").hidden = true;
+  }
   $("media").hidden = !open;
   $("textbar").hidden = $("sheet").hidden = open;
   if (open) $("ghBar").hidden = true;
@@ -1807,6 +1998,8 @@ function setLocked(state) {
   $("lock").hidden = !state;
   $("app").inert = state;
   if (!state) return;
+  stopVoice();
+  $("voiceBar").hidden = true;
   setSheetSkeleton(false);
   ghQuery = "";
   ghShowAll = false;
@@ -1857,6 +2050,7 @@ $("lockForm").addEventListener("submit", async e => {
       shakeLock();
       return;
     }
+    configureTinyAsrBridge(data.config?.tinyAsrConfigured);
     initSupabase(data.config);
     setLocked(false);
     if (startInMedia) openMedia();
@@ -1888,6 +2082,1070 @@ editor.placeholder = hints[active];
 tabs.forEach(b => b.classList.toggle("active", b.dataset.slot === active));
 show();
 
+// ===== Voice dictation: On-device TinyASR (WASM + Silero VAD + tinylid), Browser Speech, or TinyASR Server =====
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const VOICE_LANG_KEY = "syncpad-voice-lang";
+const VOICE_ENGINE_KEY = "syncpad-voice-engine";
+const VOICE_PROMPT_MODE_KEY = "syncpad-voice-prompt-mode";
+const VOICE_PROMPT_STYLE_KEY = "syncpad-voice-prompt-style";
+const TINYASR_WASM_BASE = "https://dkaraush.github.io/tinyasr/web/";
+const TINYASR_HF_BASE = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/";
+const TINYASR_CACHE_NAME = "syncpad-tinyasr-v10";
+
+const TINY_LANG_PACKS = {
+  en: { file: "en-ru-uk.tzf.gz", code: "en", mb: 33 },
+  ru: { file: "en-ru-uk.tzf.gz", code: "ru", mb: 33 },
+  uk: { file: "en-ru-uk.tzf.gz", code: "uk", mb: 33 },
+  hi: { file: "hi-mr-ur.tzf.gz", code: "hi", mb: 32 },
+  mr: { file: "hi-mr-ur.tzf.gz", code: "mr", mb: 32 },
+  ur: { file: "hi-mr-ur.tzf.gz", code: "ur", mb: 32 },
+  es: { file: "en-es-it-pt.tzf.gz", code: "es", mb: 35 },
+  it: { file: "en-es-it-pt.tzf.gz", code: "it", mb: 35 },
+  pt: { file: "en-es-it-pt.tzf.gz", code: "pt", mb: 35 },
+  fr: { file: "fr-de.tzf.gz", code: "fr", mb: 33 },
+  de: { file: "fr-de.tzf.gz", code: "de", mb: 33 },
+  ar: { file: "ar.tzf.gz", code: "ar", mb: 32 },
+  bn: { file: "bn.tzf.gz", code: "bn", mb: 32 },
+  gu: { file: "gu-bn-pa-si-or-as.tzf.gz", code: "gu", mb: 34 },
+  pa: { file: "gu-bn-pa-si-or-as.tzf.gz", code: "pa", mb: 34 },
+  ta: { file: "ta-te-kn-ml.tzf.gz", code: "ta", mb: 34 },
+  te: { file: "ta-te-kn-ml.tzf.gz", code: "te", mb: 34 },
+  kn: { file: "ta-te-kn-ml.tzf.gz", code: "kn", mb: 34 },
+  ml: { file: "ta-te-kn-ml.tzf.gz", code: "ml", mb: 34 },
+  zh: { file: "zh.tzf.gz", code: "zh-Hans", mb: 33 },
+  ja: { file: "ja.tzf.gz", code: "ja", mb: 33 },
+  ko: { file: "ko.tzf.gz", code: "ko", mb: 32 },
+  tr: { file: "tr-az.tzf.gz", code: "tr", mb: 32 },
+  id: { file: "id-ms.tzf.gz", code: "id", mb: 32 },
+  ms: { file: "id-ms.tzf.gz", code: "ms", mb: 32 },
+  uz: { file: "uz.tzf.gz", code: "uz-Latn", mb: 32 }
+};
+
+let tinyServerAvailable = false;
+let voiceActive = false;
+let voiceWantListen = false;
+let voiceBusy = false;
+let recognition = null;
+let lastFinalNorm = "";
+let lastFinalAt = 0;
+let mediaStream = null;
+let audioCtx = null;
+let audioNode = null;
+let audioChunks = [];
+let audioSampleRate = 16000;
+let voiceRecTimer = 0;
+
+// TinyASR WASM worker + tinylid state
+let tinyWorker = null;
+let tinyWorkerReady = null;
+let tinyWasmBytes = null;
+let tinyLoadedModels = new Set();
+let tinyModelPromises = new Map();
+let tinyLidWorker = null;
+let tinyLidReady = false;
+let tinyLidLangs = [];
+let tinyLidSeq = 0;
+let tinyLidWait = new Map();
+let tinySessionChunks = [];
+let tinySessionSamples = 0;
+let tinySessionLang = "";
+let tinySessionFile = "";
+let tinyLidChecked = false;
+let tinyLidSwitching = false;
+let tinyInsertStart = 0;
+let tinyInsertedLen = 0;
+let tinyLeadSpace = "";
+let tinyCommittedWords = [];
+let tinyOpenWords = [];
+let tinyTailWords = [];
+let tinyResampleCarry = new Float32Array(0);
+let voicePromptEnabled = true;
+let voicePromptBuf = "";
+let pendingTinyPrompt = false;
+let pendingTinyPromptTimer = 0;
+
+function readVoicePref(key, fallback) {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+}
+function writeVoicePref(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
+}
+
+$("voiceLang").value = readVoicePref(VOICE_LANG_KEY, "auto");
+if (!$("voiceLang").value) $("voiceLang").value = "auto";
+$("voiceEngine").value = readVoicePref(VOICE_ENGINE_KEY, "tinyasr-wasm");
+if (!$("voiceEngine").value) $("voiceEngine").value = "tinyasr-wasm";
+voicePromptEnabled = readVoicePref(VOICE_PROMPT_MODE_KEY, "1") !== "0";
+$("voicePromptStyle").value = readVoicePref(VOICE_PROMPT_STYLE_KEY, "detailed");
+if (!$("voicePromptStyle").value) $("voicePromptStyle").value = "detailed";
+
+function syncPromptModeUI() {
+  $("voicePromptMode").setAttribute("aria-pressed", String(voicePromptEnabled));
+  $("voicePromptStyle").hidden = !voicePromptEnabled;
+  $("voiceMakePrompt").hidden = !voicePromptEnabled;
+}
+syncPromptModeUI();
+
+$("voicePromptMode").onclick = () => {
+  voicePromptEnabled = !voicePromptEnabled;
+  writeVoicePref(VOICE_PROMPT_MODE_KEY, voicePromptEnabled ? "1" : "0");
+  syncPromptModeUI();
+  updateVoiceHint();
+};
+$("voicePromptStyle").onchange = () => {
+  writeVoicePref(VOICE_PROMPT_STYLE_KEY, $("voicePromptStyle").value);
+};
+
+function updateVoiceHint() {
+  if (voicePromptEnabled) {
+    $("voiceHint").textContent = "Speak in Hindi/Hinglish/any language — Stop converts it into an English prompt.";
+    return;
+  }
+  const eng = currentVoiceEngine();
+  if (eng === "tinyasr-wasm") {
+    $("voiceHint").textContent = "On-device TinyASR — downloads pack once (~32 MB), then works offline.";
+  } else if (eng === "tinyasr-server") {
+    $("voiceHint").textContent = "Sends 16 kHz WAV clip to your TinyASR server bridge.";
+  } else {
+    $("voiceHint").textContent = "Instant browser speech — types at your cursor and auto-saves.";
+  }
+}
+
+$("voiceLang").onchange = () => {
+  writeVoicePref(VOICE_LANG_KEY, $("voiceLang").value);
+  if (voiceActive) {
+    stopVoice();
+    startVoice();
+  }
+};
+
+$("voiceEngine").onchange = () => {
+  writeVoicePref(VOICE_ENGINE_KEY, $("voiceEngine").value);
+  if (voiceActive) stopVoice();
+  updateVoiceHint();
+  setVoiceUI("idle", "Ready to dictate");
+};
+
+function configureTinyAsrBridge(available) {
+  tinyServerAvailable = Boolean(available);
+  const srvOpt = $("voiceEngine").querySelector('option[value="tinyasr-server"]');
+  if (srvOpt) srvOpt.hidden = !tinyServerAvailable;
+  const saved = readVoicePref(VOICE_ENGINE_KEY, "tinyasr-wasm");
+  if (saved === "tinyasr-server" && !tinyServerAvailable) {
+    $("voiceEngine").value = "tinyasr-wasm";
+  } else if (["tinyasr-wasm", "browser", "tinyasr-server"].includes(saved)) {
+    $("voiceEngine").value = saved;
+  }
+  updateVoiceHint();
+}
+
+function currentVoiceEngine() {
+  const val = $("voiceEngine").value;
+  if (val === "tinyasr-server" && tinyServerAvailable) return "tinyasr-server";
+  if (val === "browser") return "browser";
+  return "tinyasr-wasm";
+}
+
+function resolveSpeechLang() {
+  const chosen = $("voiceLang").value;
+  if (chosen && chosen !== "auto") return chosen;
+  return navigator.language || "en-US";
+}
+
+function resolveTinyPack(langTag) {
+  const base = String(langTag || "en").toLowerCase().split("-")[0];
+  return TINY_LANG_PACKS[base] || TINY_LANG_PACKS.en;
+}
+
+function setVoiceProgress(ratio) {
+  const bar = $("voiceDl");
+  if (ratio === null || ratio === undefined) { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.value = Math.max(0, Math.min(1, ratio));
+}
+
+function setVoiceUI(state, statusText, previewText = "") {
+  const bar = $("voiceBar");
+  bar.dataset.state = state;
+  $("voiceStatus").textContent = statusText;
+  const listening = state === "listen";
+  $("micBtn").classList.toggle("listening", listening);
+  $("micBtn").setAttribute("aria-pressed", String(listening));
+  $("micIcon").setAttribute("href", listening ? "#i-stop" : "#i-mic");
+  $("micLabel").textContent = listening ? "Stop" : "Speak";
+  $("voiceToggle").classList.toggle("listening", listening);
+  $("voiceToggleIcon").setAttribute("href", listening ? "#i-stop" : "#i-mic");
+  $("voiceToggleLabel").textContent = listening ? "Stop" : state === "busy" ? "Loading..." : state === "err" ? "Try again" : "Start";
+  $("voiceToggle").disabled = state === "busy";
+  const showPrev = Boolean(previewText);
+  $("voicePreview").hidden = !showPrev;
+  $("voicePreview").textContent = previewText;
+  $("voiceHint").hidden = showPrev;
+}
+
+function formatTinyWords(words) {
+  if (!Array.isArray(words) || !words.length) return "";
+  let out = "";
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const t = typeof w === "string" ? w : (w?.text ?? "");
+    if (!t) continue;
+    if (t === "\n" || t === "\n\n") { out += t; continue; }
+    if (out && !out.endsWith("\n") && !w?.join) out += " ";
+    out += t;
+  }
+  return out;
+}
+
+function applyTinyTranscript() {
+  if (active === GITHUB_SLOT && !ghRawMode) return;
+  const body = formatTinyWords(tinyCommittedWords);
+  const preview = formatTinyWords([...tinyOpenWords, ...tinyTailWords]).trim();
+  const langTag = tinySessionLang ? ` · ${tinySessionLang}` : "";
+  if (voicePromptEnabled) {
+    voicePromptBuf = body;
+    const shown = [body, preview].filter(Boolean).join(" ").trim();
+    if (voiceActive) setVoiceUI("listen", `Speak for EN prompt${langTag}...`, shown);
+    return;
+  }
+  const full = body ? tinyLeadSpace + body : "";
+  const safeStart = Math.max(0, Math.min(tinyInsertStart, editor.value.length));
+  const safeEnd = Math.max(safeStart, Math.min(safeStart + tinyInsertedLen, editor.value.length));
+  if (editor.value.slice(safeStart, safeEnd) !== full) {
+    editor.setRangeText(full, safeStart, safeEnd, "end");
+    tinyInsertedLen = full.length;
+    edited();
+  }
+  if (voiceActive) {
+    setVoiceUI("listen", `TinyASR listening${langTag}...`, preview);
+  }
+}
+
+// Calls POST /api/prompt to turn spoken/typed Hindi, Hinglish, or any language into a clean English prompt.
+async function generateEnglishPrompt(rawText, { replaceRange = null } = {}) {
+  const text = String(rawText || "").trim();
+  if (!text) {
+    setVoiceUI("idle", "Speak or select text first");
+    return false;
+  }
+  if (!navigator.onLine) {
+    setVoiceUI("err", "Offline — reconnect to build English prompt", text);
+    toast("Kept your spoken text", { action: { label: "Insert raw", fn: () => insertTranscript(text) } });
+    return false;
+  }
+  if (active === GITHUB_SLOT && !ghRawMode) {
+    toast("Switch to Script, Formula, or Notes first");
+    return false;
+  }
+  const style = $("voicePromptStyle").value || "detailed";
+  voiceBusy = true;
+  $("voiceMakePrompt").disabled = true;
+  setVoiceUI("busy", "Creating English prompt...", text);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 22000);
+  try {
+    const res = await fetch("/api/prompt", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-SyncPad-Client": "1" },
+      body: JSON.stringify({ text, style }),
+      signal: controller.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+    const out = String(data.prompt || "").trim();
+    if (!out) throw new Error("Empty prompt returned. Try again.");
+    const beforeAll = editor.value;
+    if (replaceRange && replaceRange.end > replaceRange.start) {
+      editor.focus({ preventScroll: true });
+      editor.setRangeText(out, replaceRange.start, replaceRange.end, "end");
+      edited();
+      buzz();
+    } else {
+      insertTranscript(out);
+    }
+    voicePromptBuf = "";
+    setVoiceUI("ok", `English prompt inserted (${style})`);
+    toast("English prompt ready", { action: { label: "Undo", fn: () => setText(active, beforeAll) } });
+    return true;
+  } catch (err) {
+    logError("voice", "prompt", err);
+    const msg = err?.name === "AbortError" ? "Prompt generator timed out. Try again." : (err?.message || "Could not create prompt");
+    setVoiceUI("err", msg, text);
+    toast("Prompt failed — raw text kept", {
+      type: "err",
+      ms: 6500,
+      action: { label: "Insert raw", fn: () => insertTranscript(text) }
+    });
+    return false;
+  } finally {
+    clearTimeout(timer);
+    voiceBusy = false;
+    $("voiceMakePrompt").disabled = false;
+  }
+}
+
+// Inserts finalized browser speech cleanly at the active cursor and triggers SyncPad auto-save.
+function insertTranscript(text) {
+  const clean = String(text || "").trim();
+  if (!clean) return;
+  if (active === GITHUB_SLOT && !ghRawMode) {
+    toast("Switch to Script, Formula, or Notes to dictate");
+    return;
+  }
+  const start = Number.isInteger(editor.selectionStart) ? editor.selectionStart : editor.value.length;
+  const end = Number.isInteger(editor.selectionEnd) ? editor.selectionEnd : start;
+  const before = editor.value.slice(0, start);
+  const after = editor.value.slice(end);
+  const needLead = before.length > 0 && !/[\s([{"'“‘]$/.test(before);
+  const needTrail = after.length > 0 && !/^[\s.,!?;:)\]}"'”’]/.test(after);
+  const chunk = (needLead ? " " : "") + clean + (needTrail ? " " : "");
+  editor.focus({ preventScroll: true });
+  editor.setRangeText(chunk, start, end, "end");
+  edited();
+  buzz();
+}
+
+function releaseAudioCapture() {
+  clearTimeout(voiceRecTimer);
+  if (audioNode) {
+    try { audioNode.disconnect(); } catch {}
+    audioNode.onaudioprocess = null;
+    audioNode = null;
+  }
+  if (audioCtx) {
+    try { audioCtx.close(); } catch {}
+    audioCtx = null;
+  }
+  if (mediaStream) {
+    for (const track of mediaStream.getTracks()) track.stop();
+    mediaStream = null;
+  }
+  tinyResampleCarry = new Float32Array(0);
+}
+
+// Streams Float32 microphone samples downsampled to 16 kHz mono.
+function downsampleTo16k(input, inRate) {
+  if (inRate === 16000) return input.slice();
+  const ratio = inRate / 16000;
+  const combined = new Float32Array(tinyResampleCarry.length + input.length);
+  combined.set(tinyResampleCarry, 0);
+  combined.set(input, tinyResampleCarry.length);
+  const outLen = Math.floor(combined.length / ratio);
+  if (outLen <= 0) { tinyResampleCarry = combined; return new Float32Array(0); }
+  const out = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(combined.length, Math.floor((i + 1) * ratio));
+    let sum = 0, count = 0;
+    for (let j = start; j < end; j++) { sum += combined[j]; count++; }
+    out[i] = count ? sum / count : combined[start] || 0;
+  }
+  const used = Math.floor(outLen * ratio);
+  tinyResampleCarry = combined.slice(used);
+  return out;
+}
+
+// Fetch with Cache API persistence + live MB progress + transparent gzip unpack.
+async function gunzipBuffer(buf) {
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  if (typeof DecompressionStream === "function") {
+    return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  }
+  throw new Error("Your browser lacks gzip decompression (update Chrome/Safari).");
+}
+
+async function fetchTinyAsset(url, label, approxMb, unpackGzip) {
+  const canCache = "caches" in window;
+  if (canCache) {
+    try {
+      const cache = await caches.open(TINYASR_CACHE_NAME);
+      const hit = await cache.match(url);
+      if (hit) {
+        const buf = await hit.arrayBuffer();
+        return unpackGzip ? gunzipBuffer(buf) : buf;
+      }
+    } catch {}
+  }
+  if (!navigator.onLine) throw new Error(`Offline — download ${label} once while online.`);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not download ${label} (HTTP ${res.status})`);
+  const total = Number(res.headers.get("content-length")) || (approxMb || 1) * 1e6;
+  let rawBuf;
+  if (res.body && approxMb >= 2) {
+    const reader = res.body.getReader();
+    const parts = [];
+    let got = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      got += value.byteLength;
+      setVoiceProgress(got / total);
+      setVoiceUI("busy", `Downloading ${label} (${(got / 1e6).toFixed(1)} / ${(total / 1e6).toFixed(1)} MB)...`);
+    }
+    const merged = new Uint8Array(got);
+    let pos = 0;
+    for (const p of parts) { merged.set(p, pos); pos += p.byteLength; }
+    rawBuf = merged.buffer;
+  } else {
+    rawBuf = await res.arrayBuffer();
+  }
+  setVoiceProgress(null);
+  if (canCache) {
+    try {
+      const cache = await caches.open(TINYASR_CACHE_NAME);
+      await cache.put(url, new Response(rawBuf.slice(0), { headers: { "Content-Type": "application/octet-stream" } }));
+    } catch {}
+  }
+  return unpackGzip ? gunzipBuffer(rawBuf) : rawBuf;
+}
+
+const TINY_WORKER_CODE = `
+let MEM, ex, models = {}, S = 0, M = 0, vad = null;
+const BEAM = 1;
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
+function put(b) { const p = ex.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
+function cstr(s) { return put(new TextEncoder().encode(s + "\\0")); }
+function free(pair) { ex.tinyasr_dealloc(pair[0], pair[1]); }
+function withPcm(a, f) {
+  const p = ex.tinyasr_alloc(a.length * 4);
+  new Float32Array(MEM.buffer, p, a.length).set(a);
+  try { return f(p); } finally { ex.tinyasr_dealloc(p, a.length * 4); }
+}
+function loadModel(file, buf) {
+  if (models[file]) return;
+  const a = put(new Uint8Array(buf)), v = put(vad), err = ex.tinyasr_alloc(256);
+  const m = ex.tinyasr_load(a[0], a[1], v[0], v[1], err, 256);
+  free(a); free(v);
+  const e = str(err); ex.tinyasr_dealloc(err, 256);
+  if (!m) throw new Error(e || "Could not load model " + file);
+  models[file] = m;
+}
+function createSession(lang) {
+  const l = cstr(lang || ""), err = ex.tinyasr_alloc(512);
+  mem()[err] = 0;
+  const p = ex.tinyasr_session_new(M, l[0], ex.tinyasr_clock(), BEAM, 0, err, 512);
+  const e = str(err);
+  free(l); ex.tinyasr_dealloc(err, 512);
+  if (!p) throw new Error(e || "Could not start TinyASR session");
+  return p;
+}
+function stopSession() {
+  if (!S) return;
+  const raw = str(ex.tinyasr_session_finish(S));
+  if (raw) postMessage({ type: "events", ev: JSON.parse(raw) });
+  ex.tinyasr_session_free(S);
+  S = 0;
+}
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      vad = new Uint8Array(m.vad);
+      const now = () => performance.now() / 1000;
+      const mod = new WebAssembly.Module(m.wasm);
+      ex = new WebAssembly.Instance(mod, { env: { now } }).exports;
+      MEM = ex.memory;
+      postMessage({ type: "ready" });
+    } else if (m.type === "model") {
+      loadModel(m.file, m.buf);
+      postMessage({ type: "loaded", file: m.file });
+    } else if (m.type === "start") {
+      stopSession();
+      M = models[m.file];
+      S = createSession(m.lang);
+      postMessage({ type: "started", lang: m.lang, file: m.file });
+    } else if (m.type === "replay") {
+      if (S) { ex.tinyasr_session_free(S); S = 0; }
+      M = models[m.file];
+      S = createSession(m.lang);
+      const all = [];
+      for (const c of m.chunks) {
+        const raw = str(withPcm(c, p => ex.tinyasr_session_push(S, p, c.length)));
+        if (raw) all.push(...JSON.parse(raw));
+      }
+      postMessage({ type: "events", reset: true, ev: all });
+      if (m.finish) stopSession();
+    } else if (m.type === "audio") {
+      if (S) {
+        const raw = str(withPcm(m.x, p => ex.tinyasr_session_push(S, p, m.x.length)));
+        if (raw) postMessage({ type: "events", ev: JSON.parse(raw) });
+      }
+    } else if (m.type === "stop") {
+      stopSession();
+      postMessage({ type: "stopped" });
+    }
+  } catch (err) {
+    postMessage({ type: "error", text: String(err?.message || err) });
+  }
+};
+`;
+
+const TINY_LID_CODE = `
+let MEM, ex, h, n = 0;
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      const now = () => performance.now() / 1000;
+      ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+      MEM = ex.memory;
+      const b = new Uint8Array(m.model), p = ex.tinylid_alloc(b.length);
+      mem().set(b, p);
+      h = ex.tinylid_load(p, b.length);
+      ex.tinylid_dealloc(p, b.length);
+      if (!h) throw new Error("tinylid failed to load");
+      n = ex.tinylid_num_languages(h);
+      const langs = [];
+      for (let i = 0; i < n; i++) langs.push(str(ex.tinylid_language(h, i)));
+      postMessage({ type: "ready", langs });
+    } else if (m.type === "predict") {
+      const a = ex.tinylid_alloc(m.x.length * 4), o = ex.tinylid_alloc(n * 4);
+      new Float32Array(MEM.buffer, a, m.x.length).set(m.x);
+      const rc = ex.tinylid_predict(h, a, m.x.length, 16000, 0, o);
+      const probs = rc === 0 ? new Float32Array(MEM.buffer, o, n).slice() : null;
+      ex.tinylid_dealloc(a, m.x.length * 4);
+      ex.tinylid_dealloc(o, n * 4);
+      postMessage({ type: "probs", id: m.id, probs });
+    }
+  } catch (err) {
+    postMessage({ type: "error", id: m.id, text: String(err?.message || err) });
+  }
+};
+`;
+
+function spawnInlineWorker(code) {
+  const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+  const w = new Worker(url);
+  const revoke = () => URL.revokeObjectURL(url);
+  w.addEventListener("message", revoke, { once: true });
+  w.addEventListener("error", revoke, { once: true });
+  return w;
+}
+
+async function ensureTinyWasmBytes() {
+  if (tinyWasmBytes) return tinyWasmBytes;
+  tinyWasmBytes = await fetchTinyAsset(TINYASR_WASM_BASE + "tinyasr.wasm", "TinyASR engine", 0.3, false);
+  return tinyWasmBytes;
+}
+
+async function ensureTinyWorker() {
+  if (tinyWorkerReady) return tinyWorkerReady;
+  tinyWorkerReady = (async () => {
+    setVoiceUI("busy", "Loading TinyASR engine...");
+    const [wasm, vad] = await Promise.all([
+      ensureTinyWasmBytes(),
+      fetchTinyAsset(TINYASR_HF_BASE + "silero_vad.onnx.gz", "Silero VAD", 1.9, true)
+    ]);
+    tinyWorker = spawnInlineWorker(TINY_WORKER_CODE);
+    await new Promise((resolve, reject) => {
+      tinyWorker.onmessage = ev => {
+        const m = ev.data;
+        if (m.type === "ready") resolve();
+        else if (m.type === "loaded") {
+          tinyLoadedModels.add(m.file);
+          const p = tinyModelPromises.get(m.file);
+          if (p) { tinyModelPromises.delete(m.file); p.resolve(); }
+        } else if (m.type === "events") {
+          if (m.reset) { tinyCommittedWords = []; tinyOpenWords = []; tinyTailWords = []; }
+          for (const e of (m.ev || [])) {
+            if (e.type === "commit") { tinyCommittedWords.push(...(e.words || [])); tinyOpenWords = []; tinyTailWords = []; }
+            else if (e.type === "replace") { tinyCommittedWords = [...(e.words || [])]; tinyOpenWords = []; tinyTailWords = []; }
+            else if (e.type === "partial") { tinyOpenWords = e.open || []; tinyTailWords = e.tail || []; }
+          }
+          applyTinyTranscript();
+        } else if (m.type === "stopped") {
+          if (pendingTinyPrompt) {
+            pendingTinyPrompt = false;
+            clearTimeout(pendingTinyPromptTimer);
+            const raw = (voicePromptBuf || formatTinyWords([...tinyCommittedWords, ...tinyOpenWords, ...tinyTailWords])).trim();
+            if (raw) generateEnglishPrompt(raw);
+            else setVoiceUI("idle", "No speech detected — try again");
+          }
+        } else if (m.type === "error") {
+          pendingTinyPrompt = false;
+          clearTimeout(pendingTinyPromptTimer);
+          logError("voice", "tinyasr-wasm", m.text);
+          for (const [, p] of tinyModelPromises) p.reject(new Error(m.text || "TinyASR model error"));
+          tinyModelPromises.clear();
+          setVoiceUI("err", m.text || "TinyASR error");
+          reject(new Error(m.text));
+        }
+      };
+      tinyWorker.onerror = e => {
+        for (const [, p] of tinyModelPromises) p.reject(new Error(e.message || "TinyASR worker failed"));
+        tinyModelPromises.clear();
+        reject(new Error(e.message || "TinyASR worker failed"));
+      };
+      tinyWorker.postMessage({ type: "init", wasm: wasm.slice(0), vad }, [vad]);
+    });
+  })();
+  try { await tinyWorkerReady; } catch (err) { tinyWorkerReady = null; throw err; }
+}
+
+async function ensureTinyModel(pack) {
+  if (tinyLoadedModels.has(pack.file)) return;
+  if (tinyModelPromises.has(pack.file)) return tinyModelPromises.get(pack.file).promise;
+  let resolveFn, rejectFn;
+  const promise = new Promise((res, rej) => { resolveFn = res; rejectFn = rej; });
+  tinyModelPromises.set(pack.file, { promise, resolve: resolveFn, reject: rejectFn });
+  try {
+    const buf = await fetchTinyAsset(TINYASR_HF_BASE + pack.file, `${pack.code.toUpperCase()} pack`, pack.mb, true);
+    setVoiceUI("busy", `Loading ${pack.code.toUpperCase()} model...`);
+    tinyWorker.postMessage({ type: "model", file: pack.file, buf }, [buf]);
+    await promise;
+  } catch (err) {
+    tinyModelPromises.delete(pack.file);
+    throw err;
+  }
+}
+
+async function ensureTinyLid() {
+  if (tinyLidReady) return true;
+  if (tinyLidWorker) return false;
+  try {
+    const [wasm, lidModel] = await Promise.all([
+      ensureTinyWasmBytes(),
+      fetchTinyAsset(TINYASR_HF_BASE + "tinylid.bin.gz", "Language detector", 3.9, true)
+    ]);
+    tinyLidWorker = spawnInlineWorker(TINY_LID_CODE);
+    await new Promise((resolve, reject) => {
+      tinyLidWorker.onmessage = ev => {
+        const m = ev.data;
+        if (m.type === "ready") {
+          tinyLidLangs = m.langs || [];
+          tinyLidReady = true;
+          resolve();
+        } else if (m.type === "probs") {
+          const cb = tinyLidWait.get(m.id);
+          if (cb) { tinyLidWait.delete(m.id); cb(m.probs); }
+        } else if (m.type === "error") {
+          const cb = tinyLidWait.get(m.id);
+          if (cb) { tinyLidWait.delete(m.id); cb(null); }
+          else reject(new Error(m.text));
+        }
+      };
+      tinyLidWorker.onerror = e => {
+        for (const [, cb] of tinyLidWait) cb(null);
+        tinyLidWait.clear();
+        reject(new Error(e.message || "tinylid worker failed"));
+      };
+      tinyLidWorker.postMessage({ type: "init", wasm: wasm.slice(0), model: lidModel }, [lidModel]);
+    });
+    return true;
+  } catch {
+    tinyLidWorker = null;
+    return false;
+  }
+}
+
+async function runAutoLanguageCheck() {
+  if (!tinyLidReady || tinyLidChecked || tinyLidSwitching) return;
+  if (tinySessionSamples < 16000 * 2.5) return; // wait for ~2.5s of audio
+  tinyLidChecked = true;
+  const total = tinySessionSamples;
+  const merged = new Float32Array(total);
+  let pos = 0;
+  for (const c of tinySessionChunks) { merged.set(c, pos); pos += c.length; }
+  const clip = merged.slice(0, Math.min(merged.length, 16000 * 6));
+  const id = ++tinyLidSeq;
+  const probs = await new Promise(resolve => {
+    tinyLidWait.set(id, resolve);
+    tinyLidWorker.postMessage({ type: "predict", id, x: clip }, [clip.buffer]);
+  });
+  if (!probs || !tinyLidLangs.length) return;
+  let bestIdx = 0;
+  for (let i = 1; i < probs.length; i++) if (probs[i] > probs[bestIdx]) bestIdx = i;
+  const conf = probs[bestIdx];
+  const detectedRaw = tinyLidLangs[bestIdx] || "";
+  if (conf < 0.45 || !detectedRaw) return;
+  const detectedPack = resolveTinyPack(detectedRaw);
+  if (!detectedPack || (detectedPack.file === tinySessionFile && detectedPack.code === tinySessionLang)) return;
+
+  // Switch cleanly to detected language and replay buffered audio so zero words are lost.
+  tinyLidSwitching = true;
+  try {
+    setVoiceUI("busy", `Detected ${detectedPack.code} — loading pack...`);
+    await ensureTinyModel(detectedPack);
+    if (!tinyWorker) return;
+    tinySessionFile = detectedPack.file;
+    tinySessionLang = detectedPack.code;
+    tinyCommittedWords = [];
+    tinyOpenWords = [];
+    tinyTailWords = [];
+    tinyWorker.postMessage({
+      type: "replay",
+      file: detectedPack.file,
+      lang: detectedPack.code,
+      chunks: tinySessionChunks,
+      finish: !voiceActive
+    });
+    if (voiceActive) setVoiceUI("listen", `TinyASR listening · ${detectedPack.code}...`);
+  } catch (err) {
+    logError("voice", "tinylid-switch", err);
+  } finally {
+    tinyLidSwitching = false;
+  }
+}
+
+async function startTinyAsrWasm() {
+  if (!navigator.mediaDevices?.getUserMedia || typeof WebAssembly !== "object") {
+    setVoiceUI("err", "TinyASR requires a modern browser with microphone access");
+    return;
+  }
+  voiceBusy = true;
+  setVoiceProgress(null);
+  try {
+    const autoMode = $("voiceLang").value === "auto";
+    const initialPack = resolveTinyPack(autoMode ? (navigator.language || "en") : $("voiceLang").value);
+    await ensureTinyWorker();
+    await ensureTinyModel(initialPack);
+    if (autoMode) ensureTinyLid(); // warm up tinylid in parallel (non-blocking)
+
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+    });
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx();
+    audioSampleRate = audioCtx.sampleRate || 48000;
+    const src = audioCtx.createMediaStreamSource(mediaStream);
+    audioNode = audioCtx.createScriptProcessor(4096, 1, 1);
+
+    // Anchor insertion point safely at the current cursor.
+    tinyInsertStart = Number.isInteger(editor.selectionStart) ? editor.selectionStart : editor.value.length;
+    const before = editor.value.slice(0, tinyInsertStart);
+    tinyLeadSpace = before.length > 0 && !/[\s([{"'“‘]$/.test(before) ? " " : "";
+    tinyInsertedLen = 0;
+    tinyCommittedWords = [];
+    tinyOpenWords = [];
+    tinyTailWords = [];
+    voicePromptBuf = "";
+    tinySessionChunks = [];
+    tinySessionSamples = 0;
+    tinySessionFile = initialPack.file;
+    tinySessionLang = initialPack.code;
+    tinyLidChecked = !autoMode;
+    tinyLidSwitching = false;
+    tinyResampleCarry = new Float32Array(0);
+
+    tinyWorker.postMessage({ type: "start", file: initialPack.file, lang: initialPack.code });
+    audioNode.onaudioprocess = ev => {
+      if (!voiceActive || !tinyWorker) return;
+      const chunk16k = downsampleTo16k(ev.inputBuffer.getChannelData(0), audioSampleRate);
+      if (!chunk16k.length) return;
+      if (autoMode && tinySessionSamples < 16000 * 6) {
+        tinySessionChunks.push(chunk16k);
+        tinySessionSamples += chunk16k.length;
+        runAutoLanguageCheck();
+      }
+      if (!tinyLidSwitching) {
+        const copy = chunk16k.slice();
+        tinyWorker.postMessage({ type: "audio", x: copy }, [copy.buffer]);
+      }
+    };
+    src.connect(audioNode);
+    audioNode.connect(audioCtx.destination);
+    voiceActive = true;
+    setVoiceUI("listen", `TinyASR listening · ${initialPack.code}${autoMode ? " (auto)" : ""}...`);
+  } catch (err) {
+    releaseAudioCapture();
+    setVoiceProgress(null);
+    logError("voice", "tinyasr-start", err);
+    const denied = err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError";
+    setVoiceUI("err", denied ? "Allow microphone permission in browser settings" : (err?.message || "Could not start TinyASR"));
+  } finally {
+    voiceBusy = false;
+  }
+}
+
+// Downsamples arbitrary Float32 PCM chunks to mono 16 kHz Int16 WAV (for optional server bridge).
+function encodeWav16k(chunks, inRate) {
+  let total = 0;
+  for (const c of chunks) total += c.length;
+  const merged = new Float32Array(total);
+  let offset = 0;
+  for (const c of chunks) { merged.set(c, offset); offset += c.length; }
+  const outRate = 16000;
+  const ratio = inRate / outRate;
+  const outLen = Math.max(1, Math.round(merged.length / ratio));
+  const pcm = new Int16Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(merged.length, Math.floor((i + 1) * ratio));
+    let sum = 0, count = 0;
+    for (let j = start; j < end; j++) { sum += merged[j]; count++; }
+    const sample = count ? sum / count : merged[Math.min(start, merged.length - 1)] || 0;
+    const clamped = Math.max(-1, Math.min(1, sample));
+    pcm[i] = clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff;
+  }
+  const buf = new ArrayBuffer(44 + pcm.byteLength);
+  const view = new DataView(buf);
+  const writeStr = (pos, s) => { for (let i = 0; i < s.length; i++) view.setUint8(pos + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + pcm.byteLength, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, outRate, true);
+  view.setUint32(28, outRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, pcm.byteLength, true);
+  new Int16Array(buf, 44).set(pcm);
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+async function sendToTinyAsrServer(wavBlob) {
+  if (!navigator.onLine) {
+    setVoiceUI("err", "Offline — reconnect to transcribe");
+    return;
+  }
+  voiceBusy = true;
+  setVoiceUI("busy", "Transcribing on TinyASR server...");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    const lang = $("voiceLang").value === "auto" ? "auto" : $("voiceLang").value.split("-")[0];
+    const res = await fetch("/api/transcribe", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "audio/wav",
+        "X-SyncPad-Client": "1",
+        "X-SyncPad-Lang": lang
+      },
+      body: wavBlob,
+      signal: controller.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+    if (data.text) {
+      if (voicePromptEnabled) {
+        await generateEnglishPrompt(data.text);
+      } else {
+        insertTranscript(data.text);
+        const tag = data.language && data.language !== "auto" ? ` (${data.language})` : "";
+        setVoiceUI("ok", `Inserted${tag}`);
+      }
+    } else {
+      setVoiceUI("idle", "No speech detected — try again");
+    }
+  } catch (err) {
+    logError("voice", "tinyasr-server", err);
+    const msg = err?.name === "AbortError" ? "TinyASR timed out. Try a shorter clip." : (err?.message || "Transcription failed");
+    setVoiceUI("err", msg);
+  } finally {
+    clearTimeout(timer);
+    voiceBusy = false;
+  }
+}
+
+async function startTinyAsrServerRecording() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setVoiceUI("err", "Microphone is not supported in this browser");
+    return;
+  }
+  try {
+    audioChunks = [];
+    mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx();
+    audioSampleRate = audioCtx.sampleRate || 48000;
+    const src = audioCtx.createMediaStreamSource(mediaStream);
+    audioNode = audioCtx.createScriptProcessor(4096, 1, 1);
+    audioNode.onaudioprocess = ev => {
+      if (!voiceActive) return;
+      audioChunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+    };
+    src.connect(audioNode);
+    audioNode.connect(audioCtx.destination);
+    voiceActive = true;
+    setVoiceUI("listen", "Recording for TinyASR server (max 60s)...");
+    voiceRecTimer = setTimeout(() => { if (voiceActive) stopVoice(); }, 60000);
+  } catch (err) {
+    releaseAudioCapture();
+    const denied = err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError";
+    setVoiceUI("err", denied ? "Allow microphone permission in browser settings" : "Could not access microphone");
+  }
+}
+
+function startBrowserSpeech() {
+  if (!SpeechRec) {
+    setVoiceUI("err", "Browser speech unavailable — switch to TinyASR (On-Device)");
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = resolveSpeechLang();
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  recognition = rec;
+  voiceActive = true;
+  voiceWantListen = true;
+  voicePromptBuf = "";
+  let fatalError = false;
+  const label = $("voiceLang").options[$("voiceLang").selectedIndex].text;
+  setVoiceUI("listen", voicePromptEnabled ? `Speak for EN prompt (${label})...` : `Listening (${label})...`);
+
+  rec.onresult = ev => {
+    let interim = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const res = ev.results[i];
+      const text = res[0]?.transcript || "";
+      if (res.isFinal) {
+        const norm = text.trim().toLowerCase();
+        const now = Date.now();
+        if (norm && !(norm === lastFinalNorm && now - lastFinalAt < 1200)) {
+          lastFinalNorm = norm;
+          lastFinalAt = now;
+          if (voicePromptEnabled) {
+            voicePromptBuf = (voicePromptBuf ? voicePromptBuf + " " : "") + text.trim();
+          } else {
+            insertTranscript(text);
+          }
+        }
+      } else {
+        interim += text;
+      }
+    }
+    if (voiceActive) {
+      const preview = voicePromptEnabled ? [voicePromptBuf, interim.trim()].filter(Boolean).join(" ") : interim.trim();
+      setVoiceUI("listen", voicePromptEnabled ? `Speak for EN prompt (${label})...` : `Listening (${label})...`, preview);
+    }
+  };
+
+  rec.onerror = ev => {
+    const code = ev?.error || "";
+    if (code === "no-speech" || code === "aborted") return;
+    fatalError = true;
+    voiceWantListen = false;
+    const msg = code === "not-allowed" || code === "service-not-allowed"
+      ? "Allow microphone permission and try again"
+      : code === "network"
+        ? "Speech network error — switch to TinyASR (On-Device)"
+        : code === "language-not-supported"
+          ? "Language not supported — choose another"
+          : "Voice error — try again";
+    setVoiceUI("err", msg);
+  };
+
+  rec.onend = () => {
+    if (voiceWantListen && !fatalError && !locked && !mediaOpen) {
+      try { rec.start(); return; } catch {}
+    }
+    voiceActive = false;
+    recognition = null;
+    if (!fatalError && $("voiceBar").dataset.state === "listen") {
+      setVoiceUI("idle", "Paused — tap Start to continue");
+    }
+  };
+
+  try {
+    rec.start();
+  } catch {
+    voiceActive = false;
+    voiceWantListen = false;
+    recognition = null;
+    setVoiceUI("err", "Could not start microphone — try again");
+  }
+}
+
+function startVoice() {
+  if (locked || mediaOpen || voiceBusy) return;
+  if (active === GITHUB_SLOT && !ghRawMode) return toast("Switch to Script, Formula, or Notes to dictate");
+  $("voiceBar").hidden = false;
+  updateVoiceHint();
+  const eng = currentVoiceEngine();
+  if (eng === "tinyasr-wasm") startTinyAsrWasm();
+  else if (eng === "tinyasr-server") startTinyAsrServerRecording();
+  else startBrowserSpeech();
+}
+
+function stopVoice() {
+  voiceWantListen = false;
+  if (recognition) {
+    const r = recognition;
+    recognition = null;
+    voiceActive = false;
+    try { r.stop(); } catch {}
+    if (voicePromptEnabled) {
+      const spoken = ($("voicePreview").textContent || voicePromptBuf).trim();
+      if (spoken) generateEnglishPrompt(spoken);
+      else if ($("voiceBar").dataset.state === "listen") setVoiceUI("idle", "No speech detected — try again");
+    } else if ($("voiceBar").dataset.state === "listen") {
+      setVoiceUI("ok", "Stopped — text saved");
+    }
+    return;
+  }
+  if (mediaStream || audioCtx) {
+    const eng = currentVoiceEngine();
+    const wasActive = voiceActive;
+    const chunks = audioChunks.slice();
+    const rate = audioSampleRate;
+    audioChunks = [];
+    voiceActive = false;
+    releaseAudioCapture();
+    if (eng === "tinyasr-wasm" && tinyWorker && wasActive) {
+      if (voicePromptEnabled) {
+        pendingTinyPrompt = true;
+        clearTimeout(pendingTinyPromptTimer);
+        setVoiceUI("busy", "Finishing speech...");
+        // Safety fallback in case worker doesn't emit "stopped" promptly.
+        pendingTinyPromptTimer = setTimeout(() => {
+          if (!pendingTinyPrompt) return;
+          pendingTinyPrompt = false;
+          const raw = (voicePromptBuf || formatTinyWords([...tinyCommittedWords, ...tinyOpenWords, ...tinyTailWords])).trim();
+          if (raw) generateEnglishPrompt(raw);
+          else setVoiceUI("idle", "No speech detected — try again");
+        }, 1200);
+      } else {
+        setVoiceUI("ok", "Stopped — text saved");
+      }
+      tinyWorker.postMessage({ type: "stop" });
+    } else if (eng === "tinyasr-server" && wasActive && chunks.length) {
+      sendToTinyAsrServer(encodeWav16k(chunks, rate));
+    } else if ($("voiceBar").dataset.state === "listen") {
+      setVoiceUI("idle", "Ready to dictate");
+    }
+  }
+}
+
+function toggleVoiceFromButton() {
+  if (locked || mediaOpen || voiceBusy) return;
+  if (active === GITHUB_SLOT && !ghRawMode) return toast("Switch to Script, Formula, or Notes to dictate");
+  if (voiceActive) stopVoice();
+  else startVoice();
+}
+
+$("micBtn").onclick = toggleVoiceFromButton;
+$("voiceToggle").onclick = toggleVoiceFromButton;
+$("voiceMakePrompt").onclick = () => {
+  if (locked || mediaOpen || voiceBusy) return;
+  if (voiceActive) { stopVoice(); return; }
+  const previewRaw = (voicePromptBuf || $("voicePreview").textContent || "").trim();
+  const selStart = Number.isInteger(editor.selectionStart) ? editor.selectionStart : 0;
+  const selEnd = Number.isInteger(editor.selectionEnd) ? editor.selectionEnd : 0;
+  if (previewRaw) {
+    generateEnglishPrompt(previewRaw);
+  } else if (selEnd > selStart) {
+    generateEnglishPrompt(editor.value.slice(selStart, selEnd), { replaceRange: { start: selStart, end: selEnd } });
+  } else if (editor.value.trim()) {
+    generateEnglishPrompt(editor.value.trim(), { replaceRange: { start: 0, end: editor.value.length } });
+  } else {
+    $("voiceBar").hidden = false;
+    setVoiceUI("idle", "Speak or type text first");
+  }
+};
+$("voiceClose").onclick = () => { pendingTinyPrompt = false; clearTimeout(pendingTinyPromptTimer); stopVoice(); $("voiceBar").hidden = true; };
+
 async function bootSession() {
   try {
     const res = await apiFetch("/api/config");
@@ -1896,6 +3154,7 @@ async function bootSession() {
       return;
     }
     const cfg = await res.json();
+    configureTinyAsrBridge(cfg.tinyAsrConfigured);
     initSupabase(cfg);
     setLocked(false);
     if (startInMedia) openMedia();
@@ -1905,6 +3164,103 @@ async function bootSession() {
     setLocked(true);
   }
 }
+// ===== Mobile More menu =====
+const menuDlg = $("menuDlg");
+const syncMenuLabels = () => {
+  const isGH = $("ghToggleBtn").getAttribute("aria-pressed") === "true";
+  $("menuGhLabel").textContent = isGH ? "Hide GitHub" : "Show GitHub";
+};
+$("moreBtn").onclick = () => { syncMenuLabels(); menuDlg.showModal(); };
+$("menuClose").onclick = () => menuDlg.close();
+menuDlg.addEventListener("click", e => { if (e.target === menuDlg) menuDlg.close(); });
+$("menuGh").onclick = () => { menuDlg.close(); $("ghToggleBtn").click(); };
+$("menuBackup").onclick = () => { menuDlg.close(); $("backupBtn").click(); };
+$("menuLock").onclick = () => { menuDlg.close(); $("lockBtn").click(); };
+
+// ===== PWA install & service worker =====
+let deferredInstallPrompt = null;
+const isStandalone = () =>
+  window.matchMedia?.("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+const isIOS = () =>
+  /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+function updateInstallUI() {
+  const hide = isStandalone();
+  $("installBtn").hidden = hide;
+  $("menuInstall").hidden = hide;
+  $("lockInstallBtn").hidden = hide;
+}
+
+function openInstallGuide() {
+  const stepsHost = $("installSteps");
+  stepsHost.textContent = "";
+  const ios = isIOS();
+  $("installDlgTitle").textContent = ios ? "Install on iPhone / iPad" : "Install SyncPad on Phone";
+  $("installDlgIntro").textContent = ios
+    ? "Follow these two quick steps in Safari:"
+    : "Add SyncPad to your home screen from your browser menu:";
+  const list = ios
+    ? [
+        "Tap the Share button at the bottom of Safari.",
+        "Scroll down and tap \"Add to Home Screen\", then tap Add."
+      ]
+    : [
+        "Tap the browser menu (⋮) in the top-right corner.",
+        "Tap \"Install app\" or \"Add to Home screen\"."
+      ];
+  list.forEach((text, idx) => {
+    const row = element("div", "install-step");
+    row.append(element("span", "step-num", String(idx + 1)), element("span", "", text));
+    stepsHost.append(row);
+  });
+  $("installDlg").showModal();
+}
+
+async function triggerInstall() {
+  if (isStandalone()) return;
+  if (deferredInstallPrompt) {
+    const p = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      await p.prompt();
+      const choice = await p.userChoice;
+      if (choice?.outcome === "accepted") {
+        toast("SyncPad installed!");
+        updateInstallUI();
+      }
+    } catch {
+      openInstallGuide();
+    }
+    return;
+  }
+  openInstallGuide();
+}
+
+$("installBtn").onclick = triggerInstall;
+$("menuInstall").onclick = () => { menuDlg.close(); triggerInstall(); };
+$("lockInstallBtn").onclick = triggerInstall;
+$("installDlgClose").onclick = () => $("installDlg").close();
+$("installDlg").addEventListener("click", e => { if (e.target === $("installDlg")) $("installDlg").close(); });
+
+addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updateInstallUI();
+});
+addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  updateInstallUI();
+  toast("SyncPad added to home screen");
+});
+updateInstallUI();
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  });
+}
+
 bootSession();
 </script>
 </body>

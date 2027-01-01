@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SyncPad">
+  <rect width="512" height="512" rx="112" fill="#15803d"/>
+  <rect x="108" y="88" width="296" height="336" rx="40" fill="rgba(255,255,255,0.14)"/>
+  <path d="M168 176h176M168 248h128M168 320h152" stroke="#ffffff" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="348" cy="348" r="56" fill="#ffffff"/>
+  <path d="M324 348l16 16 32-34" fill="none" stroke="#15803d" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
