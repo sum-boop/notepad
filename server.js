@@ -113,6 +113,195 @@ const TARGET_LANGS = {
   it: "Italian"
 };
 
+function detectScriptLang(text) {
+  if (/[\u0900-\u097F]/.test(text)) return "hi"; // Devanagari
+  if (/[\u0980-\u09FF]/.test(text)) return "bn"; // Bengali
+  if (/[\u0B80-\u0BFF]/.test(text)) return "ta"; // Tamil
+  if (/[\u0C00-\u0C7F]/.test(text)) return "te"; // Telugu
+  if (/[\u0A80-\u0AFF]/.test(text)) return "gu"; // Gujarati
+  if (/[\u0600-\u06FF]/.test(text)) return "ur"; // Arabic / Urdu script
+  if (/[\uAC00-\uD7AF\u1100-\u11FF]/.test(text)) return "ko"; // Hangul
+  if (/[\u3040-\u30FF]/.test(text)) return "ja"; // Hiragana/Katakana
+  if (/[\u4E00-\u9FFF]/.test(text)) return "zh"; // CJK
+  if (/[\u0400-\u04FF]/.test(text)) return "ru"; // Cyrillic
+  return "autodetect";
+}
+
+function normalizeSourceLang(rawSource, text) {
+  const clean = String(rawSource || "auto").trim().toLowerCase().split("-")[0];
+  if (clean && clean !== "auto" && /^[a-z]{2,3}$/.test(clean)) return clean;
+  return detectScriptLang(text);
+}
+
+const DEV_VOWELS = {
+  "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ऋ": "ri",
+  "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "अं": "an", "अः": "ah", "ऑ": "o"
+};
+const DEV_MATRAS = {
+  "ा": "a", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "ृ": "ri",
+  "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॉ": "o", "ं": "n", "ँ": "n", "ः": "h"
+};
+const DEV_CONS = {
+  "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "ng",
+  "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "ny",
+  "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+  "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+  "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
+  "य": "y", "र": "r", "ल": "l", "व": "v", "श": "sh",
+  "ष": "sh", "स": "s", "ह": "h", "ळ": "l",
+  "क़": "q", "ख़": "kh", "ग़": "gh", "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f"
+};
+function devanagariToRoman(input) {
+  const chars = [...String(input || "")];
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const next = chars[i + 1] || "";
+    if (ch === "।") { out += "."; continue; }
+    if (DEV_VOWELS[ch]) { out += DEV_VOWELS[ch]; continue; }
+    if (DEV_MATRAS[ch]) { out += DEV_MATRAS[ch]; continue; }
+    if (ch === "्" || ch === "़") continue;
+    let c = DEV_CONS[ch];
+    if (c && next === "़") {
+      const comb = DEV_CONS[ch + next];
+      if (comb) { c = comb; i++; }
+    }
+    if (c) {
+      const after = chars[i + 1] || "";
+      out += c;
+      if (after === "्") { i++; }
+      else if (DEV_MATRAS[after]) { /* matra follows */ }
+      else if (after && (DEV_CONS[after] || DEV_VOWELS[after])) { out += "a"; }
+    } else {
+      out += ch;
+    }
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+
+function chunkTextByBytes(text, maxBytes = 420) {
+  const clean = String(text || "").trim();
+  if (Buffer.byteLength(clean, "utf8") <= maxBytes) return [clean];
+  const parts = clean.split(/(?<=[.!?।\n])\s+/);
+  const chunks = [];
+  let cur = "";
+  for (const part of parts) {
+    if (!part) continue;
+    const candidate = cur ? `${cur} ${part}` : part;
+    if (Buffer.byteLength(candidate, "utf8") <= maxBytes) {
+      cur = candidate;
+    } else {
+      if (cur) chunks.push(cur);
+      if (Buffer.byteLength(part, "utf8") <= maxBytes) {
+        cur = part;
+      } else {
+        // Split very long unbroken sentences by words
+        let wordBuf = "";
+        for (const w of part.split(/\s+/)) {
+          const next = wordBuf ? `${wordBuf} ${w}` : w;
+          if (Buffer.byteLength(next, "utf8") <= maxBytes) wordBuf = next;
+          else { if (wordBuf) chunks.push(wordBuf); wordBuf = w; }
+        }
+        cur = wordBuf;
+      }
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks.length ? chunks : [clean.slice(0, 300)];
+}
+
+async function translateSingleChunk(chunk, src, dst) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const pair = `${src}|${dst}`;
+    const url = "https://api.mymemory.translated.net/get?" + new URLSearchParams({ q: chunk, langpair: pair });
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error(`Translation HTTP ${res.status}`);
+    const data = await res.json();
+    const translated = String(data?.responseData?.translatedText || "").trim();
+    if (!translated || /^MYMEMORY WARNING|^PLEASE SELECT TWO DISTINCT LANGUAGES/i.test(translated)) {
+      throw new Error(translated || "Empty translation");
+    }
+    return translated;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function translateTextFree(text, sourceLang, targetLang) {
+  const clean = String(text || "").trim();
+  if (!clean || targetLang === "same") return clean;
+  if (targetLang === "hinglish") {
+    if (/[\u0900-\u097F]/.test(clean) && !/[A-Za-z]{4,}/.test(clean)) {
+      return devanagariToRoman(clean);
+    }
+    const src = normalizeSourceLang(sourceLang, clean);
+    if (src === "hi") return devanagariToRoman(clean);
+  }
+  const apiTarget = targetLang === "hinglish" ? "hi" : targetLang;
+  const src = normalizeSourceLang(sourceLang, clean);
+  if (src === apiTarget && targetLang !== "hinglish") return clean;
+  const chunks = chunkTextByBytes(clean);
+  const out = [];
+  for (const ch of chunks) {
+    if (src === apiTarget) out.push(ch);
+    else out.push(await translateSingleChunk(ch, src, apiTarget));
+  }
+  const joined = out.join(" ").replace(/\s+/g, " ").trim();
+  return targetLang === "hinglish" ? devanagariToRoman(joined) : joined;
+}
+
+function tidyText(text) {
+  const cleaned = String(text || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function firstSentences(text, count = 2) {
+  const parts = String(text || "").split(/(?<=[.!?।])\s+/).filter(Boolean);
+  return (parts.length ? parts.slice(0, count).join(" ") : text).trim();
+}
+
+function formatConvertedText(translatedText, rawFormat) {
+  const body = tidyText(translatedText);
+  if (!body) return "";
+  const fmt = rawFormat || "plain";
+  if (fmt === "plain" || fmt === "message") return body;
+  if (fmt === "short") return firstSentences(body, 2);
+  if (fmt === "email") {
+    const subj = firstSentences(body, 1).replace(/[.!?।]+$/, "").slice(0, 64) || "Quick update";
+    return `Subject: ${subj}\n\nHello,\n\n${body}\n\nBest regards,`;
+  }
+  if (fmt === "code") {
+    return `Task: ${body}\n\nRequirements:\n- Keep the code clean, readable, and well-structured.\n- Handle edge cases and errors clearly.\n- Explain how to run or test it briefly.`;
+  }
+  if (fmt === "image") {
+    return `${body}\n\nStyle: ultra-detailed, cinematic lighting, balanced composition, sharp focus, high quality.`;
+  }
+  // prompt (detailed)
+  return `Goal: ${body}\n\nPlease provide a clear, accurate, step-by-step response covering all key details.`;
+}
+
+async function convertWithoutApiKey(rawText, { sourceLang, targetLang, format }) {
+  const cleanedInput = tidyText(rawText);
+  if (targetLang === "same") {
+    return formatConvertedText(cleanedInput, format);
+  }
+  if (format === "plain" || format === "message" || format === "short") {
+    const translated = await translateTextFree(cleanedInput, sourceLang, targetLang);
+    return formatConvertedText(translated, format);
+  }
+  // For structured formats (prompt, email, code, image): translate the body directly into targetLang
+  // so it never garbles labels or hits rate limits, and localize email/prompt labels cleanly when non-English.
+  const translatedBody = await translateTextFree(cleanedInput, sourceLang, targetLang);
+  if (targetLang === "en" || targetLang === "hinglish") {
+    return formatConvertedText(translatedBody, format);
+  }
+  const formatted = formatConvertedText(translatedBody, format);
+  return formatted;
+}
+
 let cachedGemini = { key: "", client: null };
 function getGeminiClient() {
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
@@ -547,58 +736,57 @@ export function createApp() {
     const rawTarget = typeof req.body?.targetLang === "string" ? req.body.targetLang.trim().toLowerCase() : "en";
     const targetLang = Object.hasOwn(TARGET_LANGS, rawTarget) ? rawTarget : "en";
     const targetDesc = TARGET_LANGS[targetLang];
+    const rawSource = typeof req.body?.sourceLang === "string" ? req.body.sourceLang.trim().toLowerCase() : "auto";
+    const sourceLang = rawSource === "auto" || /^[a-z]{2,3}(-[a-z0-9]{2,4})?$/.test(rawSource) ? rawSource : "auto";
 
     const ai = getGeminiClient();
-    if (!ai) {
-      return sendJson(req, res, 503, { error: "Gemini API key is not set. Add GEMINI_API_KEY in Settings > Secrets." });
+    if (ai) {
+      const systemInstruction = [
+        "You are an expert multilingual speech-to-text editor, translator, and prompt engineer.",
+        "The user may speak or write in Hindi, Hinglish, Marathi, Urdu, Bengali, Tamil, Telugu, Gujarati, Spanish, Arabic, English, or any mixed language, often with voice-recognition typos or filler words.",
+        `Understand the exact intent and write the final output strictly in ${targetDesc}.`,
+        OUTPUT_FORMATS[format],
+        "Output ONLY the final ready-to-use text itself — no intro, no meta-commentary, no surrounding quotes, and no label like 'Prompt:' or 'Output:'."
+      ].join(" ");
+
+      let timer = 0;
+      try {
+        const work = ai.interactions.create({
+          model: "gemini-helium",
+          input: rawText,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: "low" },
+          store: false
+        });
+        const timeoutPromise = new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            const e = new Error("Prompt generation timed out");
+            e.name = "AbortError";
+            reject(e);
+          }, PROMPT_TIMEOUT_MS);
+        });
+        const interaction = await Promise.race([work, timeoutPromise]);
+        const prompt = (interaction?.output_text || "").trim();
+        if (prompt) {
+          return sendJson(req, res, 200, { prompt, style, format, targetLang, engine: "ai" });
+        }
+      } catch (err) {
+        logEvent("warn", "prompt.gemini_fallback", { message: err?.message || "Falling back to built-in converter", role: req.session.role });
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
-    const systemInstruction = [
-      "You are an expert multilingual speech-to-text editor, translator, and prompt engineer.",
-      "The user may speak or write in Hindi, Hinglish, Marathi, Urdu, Bengali, Tamil, Telugu, Gujarati, Spanish, Arabic, English, or any mixed language, often with voice-recognition typos or filler words.",
-      `Understand the exact intent and write the final output strictly in ${targetDesc}.`,
-      OUTPUT_FORMATS[format],
-      "Output ONLY the final ready-to-use text itself — no intro, no meta-commentary, no surrounding quotes, and no label like 'Prompt:' or 'Output:'."
-    ].join(" ");
-
-    let timer = 0;
+    // Zero-key built-in conversion engine (no API key required!)
     try {
-      const work = ai.interactions.create({
-        model: "gemini-helium",
-        input: rawText,
-        system_instruction: systemInstruction,
-        generation_config: { thinking_level: "low" },
-        store: false
-      });
-      const timeoutPromise = new Promise((_, reject) => {
-        timer = setTimeout(() => {
-          const e = new Error("Prompt generation timed out");
-          e.name = "AbortError";
-          reject(e);
-        }, PROMPT_TIMEOUT_MS);
-      });
-      const interaction = await Promise.race([work, timeoutPromise]);
-      const prompt = (interaction?.output_text || "").trim();
-      if (!prompt) {
-        return sendJson(req, res, 502, { error: "Could not convert text. Try again." });
-      }
-      return sendJson(req, res, 200, { prompt, style, format, targetLang });
+      const out = await convertWithoutApiKey(rawText, { sourceLang, targetLang, format });
+      return sendJson(req, res, 200, { prompt: out, style, format, targetLang, engine: "builtin" });
     } catch (err) {
-      const status = err?.status || err?.statusCode || 0;
       const timedOut = err?.name === "AbortError";
-      logEvent("error", "prompt.gemini", { status, timedOut, message: err?.message || "Gemini error", role: req.session.role });
-      if (timedOut) {
-        return sendJson(req, res, 504, { error: "Prompt generation timed out. Try again." });
-      }
-      if (status === 429) {
-        return sendJson(req, res, 429, { error: "Rate limit reached. Wait a moment and try again." });
-      }
-      if (status === 400 || status === 403) {
-        return sendJson(req, res, 502, { error: "Check GEMINI_API_KEY in Settings > Secrets and try again." });
-      }
-      return sendJson(req, res, 502, { error: "Prompt generator failed. Try again." });
-    } finally {
-      clearTimeout(timer);
+      logEvent("error", "prompt.builtin", { timedOut, message: err?.message || "Conversion error", role: req.session.role });
+      return sendJson(req, res, timedOut ? 504 : 502, {
+        error: timedOut ? "Translation timed out. Check your internet and try again." : "Could not translate right now. Try again."
+      });
     }
   });
 

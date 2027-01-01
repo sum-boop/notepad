@@ -271,14 +271,24 @@ describe("SyncPad server production checks", () => {
     const prevKey = process.env.GEMINI_API_KEY;
     delete process.env.GEMINI_API_KEY;
     try {
-      const noKey = await fetch(`${baseUrl}/api/prompt`, {
+      const emailRes = await fetch(`${baseUrl}/api/prompt`, {
         method: "POST",
         headers: apiHeaders({ Cookie: cookie }),
-        body: JSON.stringify({ text: "ek dashboard banao jisme expenses track hon", format: "email", targetLang: "hi" })
+        body: JSON.stringify({ text: "kal main office nahi aa paunga", format: "email", targetLang: "same" })
       });
-      assert.equal(noKey.status, 503);
-      const body = await noKey.json();
-      assert.match(body.error || "", /GEMINI_API_KEY/);
+      assert.equal(emailRes.status, 200);
+      const emailBody = await emailRes.json();
+      assert.equal(emailBody.engine, "builtin");
+      assert.match(emailBody.prompt || "", /^Subject:/);
+
+      const codeRes = await fetch(`${baseUrl}/api/prompt`, {
+        method: "POST",
+        headers: apiHeaders({ Cookie: cookie }),
+        body: JSON.stringify({ text: "build a login form", format: "code", targetLang: "same" })
+      });
+      assert.equal(codeRes.status, 200);
+      const codeBody = await codeRes.json();
+      assert.match(codeBody.prompt || "", /Task:/);
     } finally {
       if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
     }
