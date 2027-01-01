@@ -114,37 +114,50 @@
   .toolbar .mic-btn.listening .i { animation: pulse 1s ease-in-out infinite; }
   @media (max-width: 359px) { .toolbar .primary { font-size: 12.5px; padding: 0 8px; } .toolbar .tool { font-size: 10px; } }
 
-  /* voice panel (clean 3-row mobile layout) */
-  #voiceBar { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin: 0 10px 8px;
+  /* voice studio (clean mobile-first controls) */
+  #voiceBar { flex: none; display: flex; flex-direction: column; gap: 9px; padding: 12px; margin: 0 10px 8px;
               border: 1px solid var(--line); border-radius: 16px; background: var(--surface); font-size: 12px;
-              box-shadow: 0 4px 16px rgba(0,0,0,.06); animation: fade .16s ease-out; }
+              box-shadow: 0 6px 20px rgba(0,0,0,.07); animation: fade .16s ease-out; }
   .voice-top { display: flex; align-items: center; gap: 8px; }
-  .voice-state { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; color: var(--text);
+  .voice-state { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: var(--text);
                  min-width: 0; flex: 1; }
   .voice-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
   #voiceBar[data-state="listen"] .voice-dot { background: var(--bad); animation: pulse 1s ease-in-out infinite; }
+  #voiceBar[data-state="paused"] .voice-dot { background: var(--warn); }
+  #voiceBar[data-state="paused"] .voice-state { color: var(--warn); }
   #voiceBar[data-state="busy"] .voice-dot { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
   #voiceBar[data-state="ok"] .voice-dot { background: var(--accent); }
   #voiceBar[data-state="err"] .voice-dot { background: var(--bad); }
   #voiceBar[data-state="err"] .voice-state { color: var(--bad); }
   #voiceStatus { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .voice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .voice-prompt-row { display: flex; align-items: center; gap: 7px; }
-  .voice-select { min-height: 36px; width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 11px;
-                  background: var(--head); color: var(--text); font: 500 12.5px var(--ui-font); min-width: 0; }
-  #voicePromptStyle { flex: 1; }
-  .voice-actions { display: flex; align-items: center; gap: 8px; }
-  #voiceToggle { flex: 1; min-height: 40px; padding: 0 16px; border-radius: 12px; font-size: 13.5px; white-space: nowrap; }
-  #voiceToggle.listening { background: var(--bad); color: #ffffff; }
-  #voiceMakePrompt { flex: 1; min-height: 40px; padding: 0 14px; border-radius: 12px; font-size: 13px; white-space: nowrap; }
-  #voicePreview { padding: 8px 10px; border-radius: 10px; background: var(--head); border: 1px solid var(--grid);
-                  color: var(--text); font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
-                  max-height: 84px; overflow-y: auto; }
-  #voiceClose { width: 34px; height: 34px; border-radius: 10px; background: var(--bar); }
-  .voice-hint { color: var(--muted); font-size: 11px; line-height: 1.4; }
-  .voice-chip { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px;
-                background: var(--head); color: var(--muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .voice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .voice-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .voice-label { font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding-left: 2px; }
+  .voice-select { min-height: 38px; width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 11px;
+                  background: var(--head); color: var(--text); font: 600 12.5px var(--ui-font); min-width: 0; }
+  .voice-formats { display: flex; flex-direction: column; gap: 5px; }
+  .voice-format-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .voice-format-row::-webkit-scrollbar { display: none; }
+  .voice-chip { flex: 0 0 auto; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+                background: var(--head); color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
   .voice-chip[aria-pressed="true"] { background: var(--tab); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .voice-actions { display: flex; align-items: center; gap: 8px; }
+  #voiceToggle { flex: 1.2 1 0; min-height: 44px; padding: 0 14px; border-radius: 13px; font-size: 13.5px; white-space: nowrap; }
+  #voiceToggle.listening { background: var(--accent); color: var(--on-accent); }
+  #voicePause { flex: 1 1 0; min-height: 44px; padding: 0 14px; border-radius: 13px; font-size: 13.5px; white-space: nowrap;
+                background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn); }
+  #voicePause.resume { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  #voiceMakePrompt { flex: 1 1 0; min-height: 44px; padding: 0 14px; border-radius: 13px; font-size: 13.5px; white-space: nowrap; }
+  .voice-preview-wrap { display: flex; align-items: flex-start; gap: 6px; padding: 8px 10px; border-radius: 11px;
+                        background: var(--head); border: 1px solid var(--grid); }
+  #voicePreview { flex: 1; min-width: 0; color: var(--text); font-size: 12.5px; line-height: 1.45;
+                  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 92px; overflow-y: auto; }
+  #voiceClearDraft { flex: none; width: 28px; height: 28px; border-radius: 8px; color: var(--muted); }
+  #voiceClose { width: 34px; height: 34px; border-radius: 10px; background: var(--bar); }
+  .voice-engine-row { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--grid); }
+  #voiceEngine { width: auto; flex: 0 0 auto; min-height: 30px; padding: 0 8px; border-radius: 9px; font-size: 11.5px; font-weight: 600; }
+  .voice-hint { flex: 1; min-width: 0; color: var(--muted); font-size: 11px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
+  .voice-hint.ok { color: var(--accent); font-weight: 600; }
   #voiceDl { width: 100%; height: 5px; accent-color: var(--accent); margin: 0; border-radius: 99px; }
 
   #error { display: flex; align-items: center; gap: 10px; margin: 0 10px 8px; padding: 9px 12px; border: 1px solid var(--bad);
@@ -422,6 +435,7 @@
   <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M18 8.5c0 4.5-6 3.5-12 7"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-phone-dl" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9.5 11.5 12 14l2.5-2.5M10 18.5h4"/></symbol>
 </svg>
@@ -454,59 +468,97 @@
   </div>
   <div id="voiceBar" data-state="idle" hidden>
     <div class="voice-top">
-      <span class="voice-state"><span class="voice-dot" aria-hidden="true"></span><span id="voiceStatus" role="status">Ready to dictate</span></span>
+      <span class="voice-state"><span class="voice-dot" aria-hidden="true"></span><span id="voiceStatus" role="status">Ready to speak</span></span>
       <button id="voiceClose" class="icon-btn" type="button" aria-label="Close voice panel" title="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
     </div>
     <div class="voice-grid">
-      <select id="voiceLang" class="voice-select" aria-label="Spoken language">
-        <option value="auto">Auto (Device)</option>
-        <option value="en-US">English (US)</option>
-        <option value="en-IN">English (India)</option>
-        <option value="hi-IN">Hindi</option>
-        <option value="es-ES">Spanish</option>
-        <option value="fr-FR">French</option>
-        <option value="de-DE">German</option>
-        <option value="ar-SA">Arabic</option>
-        <option value="ru-RU">Russian</option>
-        <option value="pt-BR">Portuguese</option>
-        <option value="bn-IN">Bengali</option>
-        <option value="ta-IN">Tamil</option>
-        <option value="te-IN">Telugu</option>
-        <option value="mr-IN">Marathi</option>
-        <option value="gu-IN">Gujarati</option>
-        <option value="ur-PK">Urdu</option>
-        <option value="ja-JP">Japanese</option>
-        <option value="ko-KR">Korean</option>
-        <option value="zh-CN">Chinese</option>
-        <option value="tr-TR">Turkish</option>
-        <option value="id-ID">Indonesian</option>
-        <option value="it-IT">Italian</option>
-        <option value="uk-UA">Ukrainian</option>
-        <option value="uz-UZ">Uzbek</option>
-      </select>
-      <select id="voiceEngine" class="voice-select" aria-label="Speech engine">
-        <option value="tinyasr-wasm">TinyASR (On-Device)</option>
-        <option value="browser">Browser</option>
-        <option value="tinyasr-server" hidden>TinyASR (Server)</option>
-      </select>
+      <label class="voice-field">
+        <span class="voice-label">I speak</span>
+        <select id="voiceLang" class="voice-select" aria-label="Language you speak">
+          <option value="auto">Auto-detect</option>
+          <option value="hi-IN">Hindi</option>
+          <option value="en-IN">English / Hinglish (IN)</option>
+          <option value="en-US">English (US)</option>
+          <option value="mr-IN">Marathi</option>
+          <option value="bn-IN">Bengali</option>
+          <option value="ta-IN">Tamil</option>
+          <option value="te-IN">Telugu</option>
+          <option value="gu-IN">Gujarati</option>
+          <option value="ur-PK">Urdu</option>
+          <option value="es-ES">Spanish</option>
+          <option value="fr-FR">French</option>
+          <option value="de-DE">German</option>
+          <option value="ar-SA">Arabic</option>
+          <option value="ru-RU">Russian</option>
+          <option value="pt-BR">Portuguese</option>
+          <option value="ja-JP">Japanese</option>
+          <option value="ko-KR">Korean</option>
+          <option value="zh-CN">Chinese</option>
+          <option value="tr-TR">Turkish</option>
+          <option value="id-ID">Indonesian</option>
+          <option value="it-IT">Italian</option>
+          <option value="uk-UA">Ukrainian</option>
+          <option value="uz-UZ">Uzbek</option>
+        </select>
+      </label>
+      <label class="voice-field">
+        <span class="voice-label">Convert to</span>
+        <select id="voiceTargetLang" class="voice-select" aria-label="Output language">
+          <option value="en">English</option>
+          <option value="same">Same language</option>
+          <option value="hinglish">Hinglish</option>
+          <option value="hi">Hindi</option>
+          <option value="mr">Marathi</option>
+          <option value="bn">Bengali</option>
+          <option value="ta">Tamil</option>
+          <option value="te">Telugu</option>
+          <option value="gu">Gujarati</option>
+          <option value="ur">Urdu</option>
+          <option value="es">Spanish</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="ar">Arabic</option>
+          <option value="ru">Russian</option>
+          <option value="pt">Portuguese</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="zh">Chinese</option>
+          <option value="tr">Turkish</option>
+          <option value="id">Indonesian</option>
+          <option value="it">Italian</option>
+        </select>
+      </label>
     </div>
-    <div class="voice-prompt-row">
-      <button id="voicePromptMode" class="voice-chip" type="button" aria-pressed="true" title="Convert speech into a clean English prompt">→ EN Prompt</button>
-      <select id="voicePromptStyle" class="voice-select" aria-label="English prompt style">
-        <option value="detailed">Detailed</option>
-        <option value="concise">Short</option>
-        <option value="coding">Coding</option>
-        <option value="image">Image/Video</option>
-        <option value="chat">Chat/Email</option>
-      </select>
+    <div class="voice-formats">
+      <span class="voice-label">Output as</span>
+      <div class="voice-format-row" id="voiceFormats" role="group" aria-label="Output format">
+        <button type="button" class="voice-chip" data-format="plain" aria-pressed="false">Plain</button>
+        <button type="button" class="voice-chip" data-format="prompt" aria-pressed="true">Prompt</button>
+        <button type="button" class="voice-chip" data-format="short" aria-pressed="false">Short</button>
+        <button type="button" class="voice-chip" data-format="email" aria-pressed="false">Email</button>
+        <button type="button" class="voice-chip" data-format="code" aria-pressed="false">Code</button>
+        <button type="button" class="voice-chip" data-format="image" aria-pressed="false">Image/Video</button>
+        <button type="button" class="voice-chip" data-format="message" aria-pressed="false">Message</button>
+      </div>
     </div>
     <progress id="voiceDl" max="1" value="0" hidden></progress>
     <div class="voice-actions">
-      <button id="voiceToggle" class="primary" type="button"><svg class="i" aria-hidden="true"><use id="voiceToggleIcon" href="#i-mic"/></svg><span id="voiceToggleLabel">Start</span></button>
-      <button id="voiceMakePrompt" class="tool" type="button" title="Turn spoken or selected text into an English prompt">Make Prompt</button>
+      <button id="voicePause" class="tool" type="button" hidden><svg class="i" aria-hidden="true"><use id="voicePauseIcon" href="#i-pause"/></svg><span id="voicePauseLabel">Pause</span></button>
+      <button id="voiceToggle" class="primary" type="button"><svg class="i" aria-hidden="true"><use id="voiceToggleIcon" href="#i-mic"/></svg><span id="voiceToggleLabel">Speak</span></button>
+      <button id="voiceMakePrompt" class="tool" type="button" title="Convert spoken or selected note text">Convert</button>
     </div>
-    <div id="voicePreview" hidden></div>
-    <span id="voiceHint" class="voice-hint">On-device TinyASR — downloads language pack once (~32 MB), then works offline.</span>
+    <div class="voice-preview-wrap" id="voicePreviewWrap" hidden>
+      <div id="voicePreview"></div>
+      <button id="voiceClearDraft" class="icon-btn" type="button" aria-label="Clear spoken draft" title="Clear draft"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="voice-engine-row">
+      <select id="voiceEngine" class="voice-select" aria-label="Speech engine">
+        <option value="tinyasr-wasm">TinyASR (Auto)</option>
+        <option value="browser">Browser Mic</option>
+        <option value="tinyasr-server" hidden>TinyASR (Server)</option>
+      </select>
+      <span id="voiceHint" class="voice-hint">Checking TinyASR...</span>
+    </div>
   </div>
   <div id="ghBar" hidden>
     <div class="gh-top">
@@ -2086,8 +2138,6 @@ show();
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const VOICE_LANG_KEY = "syncpad-voice-lang";
 const VOICE_ENGINE_KEY = "syncpad-voice-engine";
-const VOICE_PROMPT_MODE_KEY = "syncpad-voice-prompt-mode";
-const VOICE_PROMPT_STYLE_KEY = "syncpad-voice-prompt-style";
 const TINYASR_WASM_BASE = "https://dkaraush.github.io/tinyasr/web/";
 const TINYASR_HF_BASE = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/main/models/";
 const TINYASR_CACHE_NAME = "syncpad-tinyasr-v10";
@@ -2123,6 +2173,7 @@ const TINY_LANG_PACKS = {
 
 let tinyServerAvailable = false;
 let voiceActive = false;
+let voicePaused = false;
 let voiceWantListen = false;
 let voiceBusy = false;
 let recognition = null;
@@ -2159,10 +2210,29 @@ let tinyCommittedWords = [];
 let tinyOpenWords = [];
 let tinyTailWords = [];
 let tinyResampleCarry = new Float32Array(0);
-let voicePromptEnabled = true;
+let voiceFormat = "prompt";
+let voiceTargetLang = "en";
 let voicePromptBuf = "";
+let voiceDraftBase = "";
 let pendingTinyPrompt = false;
 let pendingTinyPromptTimer = 0;
+
+const VOICE_TARGET_LANG_KEY = "syncpad-voice-target-lang";
+const VOICE_FORMAT_KEY = "syncpad-voice-format";
+const FORMAT_LABELS = {
+  plain: "Plain",
+  prompt: "Prompt",
+  short: "Short",
+  email: "Email",
+  code: "Code",
+  image: "Image/Video",
+  message: "Message"
+};
+const VALID_FORMATS = Object.keys(FORMAT_LABELS);
+
+function shouldAutoConvert() {
+  return voiceFormat !== "plain" || voiceTargetLang !== "same";
+}
 
 function readVoicePref(key, fallback) {
   try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
@@ -2175,55 +2245,85 @@ $("voiceLang").value = readVoicePref(VOICE_LANG_KEY, "auto");
 if (!$("voiceLang").value) $("voiceLang").value = "auto";
 $("voiceEngine").value = readVoicePref(VOICE_ENGINE_KEY, "tinyasr-wasm");
 if (!$("voiceEngine").value) $("voiceEngine").value = "tinyasr-wasm";
-voicePromptEnabled = readVoicePref(VOICE_PROMPT_MODE_KEY, "1") !== "0";
-$("voicePromptStyle").value = readVoicePref(VOICE_PROMPT_STYLE_KEY, "detailed");
-if (!$("voicePromptStyle").value) $("voicePromptStyle").value = "detailed";
 
-function syncPromptModeUI() {
-  $("voicePromptMode").setAttribute("aria-pressed", String(voicePromptEnabled));
-  $("voicePromptStyle").hidden = !voicePromptEnabled;
-  $("voiceMakePrompt").hidden = !voicePromptEnabled;
+voiceTargetLang = readVoicePref(VOICE_TARGET_LANG_KEY, "en");
+$("voiceTargetLang").value = voiceTargetLang;
+if (!$("voiceTargetLang").value) { voiceTargetLang = "en"; $("voiceTargetLang").value = "en"; }
+
+const savedFmt = readVoicePref(VOICE_FORMAT_KEY, "prompt");
+voiceFormat = VALID_FORMATS.includes(savedFmt) ? savedFmt : "prompt";
+
+function syncFormatChips() {
+  for (const btn of document.querySelectorAll("#voiceFormats .voice-chip")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.format === voiceFormat));
+  }
 }
-syncPromptModeUI();
+syncFormatChips();
 
-$("voicePromptMode").onclick = () => {
-  voicePromptEnabled = !voicePromptEnabled;
-  writeVoicePref(VOICE_PROMPT_MODE_KEY, voicePromptEnabled ? "1" : "0");
-  syncPromptModeUI();
+$("voiceFormats").onclick = e => {
+  const btn = e.target.closest(".voice-chip[data-format]");
+  if (!btn) return;
+  const next = btn.dataset.format;
+  if (!VALID_FORMATS.includes(next)) return;
+  voiceFormat = next;
+  writeVoicePref(VOICE_FORMAT_KEY, voiceFormat);
+  syncFormatChips();
   updateVoiceHint();
 };
-$("voicePromptStyle").onchange = () => {
-  writeVoicePref(VOICE_PROMPT_STYLE_KEY, $("voicePromptStyle").value);
+
+$("voiceTargetLang").onchange = () => {
+  voiceTargetLang = $("voiceTargetLang").value || "en";
+  writeVoicePref(VOICE_TARGET_LANG_KEY, voiceTargetLang);
+  updateVoiceHint();
 };
 
-function updateVoiceHint() {
-  if (voicePromptEnabled) {
-    $("voiceHint").textContent = "Speak in Hindi/Hinglish/any language — Stop converts it into an English prompt.";
+async function updateVoiceHint() {
+  const hint = $("voiceHint");
+  const eng = currentVoiceEngine();
+  hint.classList.remove("ok");
+  if (eng === "tinyasr-server") {
+    hint.textContent = "Server TinyASR bridge ready";
+    hint.classList.add("ok");
     return;
   }
-  const eng = currentVoiceEngine();
-  if (eng === "tinyasr-wasm") {
-    $("voiceHint").textContent = "On-device TinyASR — downloads pack once (~32 MB), then works offline.";
-  } else if (eng === "tinyasr-server") {
-    $("voiceHint").textContent = "Sends 16 kHz WAV clip to your TinyASR server bridge.";
-  } else {
-    $("voiceHint").textContent = "Instant browser speech — types at your cursor and auto-saves.";
+  if (eng === "browser") {
+    hint.textContent = "Uses browser mic (needs internet)";
+    return;
   }
+  const pack = resolveTinyPack($("voiceLang").value === "auto" ? (navigator.language || "en") : $("voiceLang").value);
+  if (tinyLoadedModels.has(pack.file)) {
+    hint.textContent = "TinyASR ready offline";
+    hint.classList.add("ok");
+    return;
+  }
+  if ("caches" in window) {
+    try {
+      const cache = await caches.open(TINYASR_CACHE_NAME);
+      const hit = await cache.match(TINYASR_HF_BASE + pack.file);
+      if (hit) {
+        hint.textContent = "TinyASR cached · works offline";
+        hint.classList.add("ok");
+        return;
+      }
+    } catch {}
+  }
+  hint.textContent = `Auto-downloads ~${pack.mb} MB once, then offline`;
 }
 
 $("voiceLang").onchange = () => {
   writeVoicePref(VOICE_LANG_KEY, $("voiceLang").value);
+  updateVoiceHint();
   if (voiceActive) {
-    stopVoice();
-    startVoice();
+    pauseVoice();
+    toast("Language changed — tap Resume or Done");
   }
 };
 
 $("voiceEngine").onchange = () => {
   writeVoicePref(VOICE_ENGINE_KEY, $("voiceEngine").value);
-  if (voiceActive) stopVoice();
+  if (voiceActive) pauseVoice();
   updateVoiceHint();
-  setVoiceUI("idle", "Ready to dictate");
+  if (!voicePaused) setVoiceUI("idle", "Ready to speak");
 };
 
 function configureTinyAsrBridge(available) {
@@ -2264,23 +2364,45 @@ function setVoiceProgress(ratio) {
   bar.value = Math.max(0, Math.min(1, ratio));
 }
 
+function currentDraftText() {
+  return (voicePromptBuf || $("voicePreview").textContent || voiceDraftBase || "").trim();
+}
+
 function setVoiceUI(state, statusText, previewText = "") {
   const bar = $("voiceBar");
   bar.dataset.state = state;
   $("voiceStatus").textContent = statusText;
   const listening = state === "listen";
+  const paused = state === "paused";
+  const busy = state === "busy";
+
   $("micBtn").classList.toggle("listening", listening);
-  $("micBtn").setAttribute("aria-pressed", String(listening));
-  $("micIcon").setAttribute("href", listening ? "#i-stop" : "#i-mic");
-  $("micLabel").textContent = listening ? "Stop" : "Speak";
-  $("voiceToggle").classList.toggle("listening", listening);
-  $("voiceToggleIcon").setAttribute("href", listening ? "#i-stop" : "#i-mic");
-  $("voiceToggleLabel").textContent = listening ? "Stop" : state === "busy" ? "Loading..." : state === "err" ? "Try again" : "Start";
-  $("voiceToggle").disabled = state === "busy";
+  $("micBtn").setAttribute("aria-pressed", String(listening || paused));
+  $("micIcon").setAttribute("href", listening ? "#i-pause" : "#i-mic");
+  $("micLabel").textContent = listening ? "Pause" : paused ? "Resume" : "Speak";
+
+  const pauseBtn = $("voicePause");
+  pauseBtn.hidden = !(listening || paused);
+  pauseBtn.classList.toggle("resume", paused);
+  pauseBtn.disabled = busy;
+  $("voicePauseIcon").setAttribute("href", paused ? "#i-mic" : "#i-pause");
+  $("voicePauseLabel").textContent = paused ? "Resume" : "Pause";
+
+  const toggleBtn = $("voiceToggle");
+  toggleBtn.classList.toggle("listening", listening);
+  toggleBtn.disabled = busy;
+  $("voiceToggleIcon").setAttribute("href", (listening || paused) ? "#i-check" : "#i-mic");
+  $("voiceToggleLabel").textContent = (listening || paused)
+    ? (shouldAutoConvert() ? "Done & Convert" : "Done")
+    : busy ? "Working..." : state === "err" ? "Try again" : "Speak";
+
+  $("voiceMakePrompt").hidden = listening || paused;
+  $("voiceMakePrompt").disabled = busy;
+
   const showPrev = Boolean(previewText);
-  $("voicePreview").hidden = !showPrev;
+  $("voicePreviewWrap").hidden = !showPrev;
   $("voicePreview").textContent = previewText;
-  $("voiceHint").hidden = showPrev;
+  $("voiceClearDraft").hidden = listening || busy || !showPrev;
 }
 
 function formatTinyWords(words) {
@@ -2299,16 +2421,17 @@ function formatTinyWords(words) {
 
 function applyTinyTranscript() {
   if (active === GITHUB_SLOT && !ghRawMode) return;
-  const body = formatTinyWords(tinyCommittedWords);
+  const sessionBody = formatTinyWords(tinyCommittedWords);
   const preview = formatTinyWords([...tinyOpenWords, ...tinyTailWords]).trim();
   const langTag = tinySessionLang ? ` · ${tinySessionLang}` : "";
-  if (voicePromptEnabled) {
-    voicePromptBuf = body;
-    const shown = [body, preview].filter(Boolean).join(" ").trim();
-    if (voiceActive) setVoiceUI("listen", `Speak for EN prompt${langTag}...`, shown);
+  const combined = [voiceDraftBase, sessionBody].filter(Boolean).join(" ").trim();
+  if (shouldAutoConvert()) {
+    voicePromptBuf = combined;
+    const shown = [combined, preview].filter(Boolean).join(" ").trim();
+    if (voiceActive) setVoiceUI("listen", `Listening${langTag}...`, shown);
     return;
   }
-  const full = body ? tinyLeadSpace + body : "";
+  const full = sessionBody ? tinyLeadSpace + sessionBody : "";
   const safeStart = Math.max(0, Math.min(tinyInsertStart, editor.value.length));
   const safeEnd = Math.max(safeStart, Math.min(safeStart + tinyInsertedLen, editor.value.length));
   if (editor.value.slice(safeStart, safeEnd) !== full) {
@@ -2317,11 +2440,16 @@ function applyTinyTranscript() {
     edited();
   }
   if (voiceActive) {
-    setVoiceUI("listen", `TinyASR listening${langTag}...`, preview);
+    setVoiceUI("listen", `Listening${langTag}...`, preview);
   }
 }
 
-// Calls POST /api/prompt to turn spoken/typed Hindi, Hinglish, or any language into a clean English prompt.
+function targetLangLabel(code) {
+  const opt = $("voiceTargetLang").querySelector(`option[value="${code}"]`);
+  return opt ? opt.textContent : code;
+}
+
+// Calls POST /api/prompt to convert spoken/typed text into the chosen target language & output format.
 async function generateEnglishPrompt(rawText, { replaceRange = null } = {}) {
   const text = String(rawText || "").trim();
   if (!text) {
@@ -2329,7 +2457,7 @@ async function generateEnglishPrompt(rawText, { replaceRange = null } = {}) {
     return false;
   }
   if (!navigator.onLine) {
-    setVoiceUI("err", "Offline — reconnect to build English prompt", text);
+    setVoiceUI("err", "Offline — reconnect to convert", text);
     toast("Kept your spoken text", { action: { label: "Insert raw", fn: () => insertTranscript(text) } });
     return false;
   }
@@ -2337,10 +2465,13 @@ async function generateEnglishPrompt(rawText, { replaceRange = null } = {}) {
     toast("Switch to Script, Formula, or Notes first");
     return false;
   }
-  const style = $("voicePromptStyle").value || "detailed";
+  const format = voiceFormat;
+  const targetLang = voiceTargetLang;
+  const fmtLabel = FORMAT_LABELS[format] || "Prompt";
+  const langLabel = targetLang === "same" ? "" : targetLangLabel(targetLang) + " ";
   voiceBusy = true;
   $("voiceMakePrompt").disabled = true;
-  setVoiceUI("busy", "Creating English prompt...", text);
+  setVoiceUI("busy", `Creating ${langLabel}${fmtLabel}...`, text);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 22000);
   try {
@@ -2348,13 +2479,13 @@ async function generateEnglishPrompt(rawText, { replaceRange = null } = {}) {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-SyncPad-Client": "1" },
-      body: JSON.stringify({ text, style }),
+      body: JSON.stringify({ text, format, targetLang }),
       signal: controller.signal
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
     const out = String(data.prompt || "").trim();
-    if (!out) throw new Error("Empty prompt returned. Try again.");
+    if (!out) throw new Error("Empty result returned. Try again.");
     const beforeAll = editor.value;
     if (replaceRange && replaceRange.end > replaceRange.start) {
       editor.focus({ preventScroll: true });
@@ -2365,14 +2496,16 @@ async function generateEnglishPrompt(rawText, { replaceRange = null } = {}) {
       insertTranscript(out);
     }
     voicePromptBuf = "";
-    setVoiceUI("ok", `English prompt inserted (${style})`);
-    toast("English prompt ready", { action: { label: "Undo", fn: () => setText(active, beforeAll) } });
+    voiceDraftBase = "";
+    voicePaused = false;
+    setVoiceUI("ok", `Inserted ${langLabel}${fmtLabel}`);
+    toast(`${fmtLabel} ready`, { action: { label: "Undo", fn: () => setText(active, beforeAll) } });
     return true;
   } catch (err) {
     logError("voice", "prompt", err);
-    const msg = err?.name === "AbortError" ? "Prompt generator timed out. Try again." : (err?.message || "Could not create prompt");
+    const msg = err?.name === "AbortError" ? "Conversion timed out. Try again." : (err?.message || "Could not convert text");
     setVoiceUI("err", msg, text);
-    toast("Prompt failed — raw text kept", {
+    toast("Conversion failed — draft kept", {
       type: "err",
       ms: 6500,
       action: { label: "Insert raw", fn: () => insertTranscript(text) }
@@ -2663,7 +2796,7 @@ async function ensureTinyWorker() {
           if (pendingTinyPrompt) {
             pendingTinyPrompt = false;
             clearTimeout(pendingTinyPromptTimer);
-            const raw = (voicePromptBuf || formatTinyWords([...tinyCommittedWords, ...tinyOpenWords, ...tinyTailWords])).trim();
+            const raw = (voicePromptBuf || [voiceDraftBase, formatTinyWords([...tinyCommittedWords, ...tinyOpenWords, ...tinyTailWords])].filter(Boolean).join(" ")).trim();
             if (raw) generateEnglishPrompt(raw);
             else setVoiceUI("idle", "No speech detected — try again");
           }
@@ -2793,7 +2926,7 @@ async function runAutoLanguageCheck() {
   }
 }
 
-async function startTinyAsrWasm() {
+async function startTinyAsrWasm(resume = false) {
   if (!navigator.mediaDevices?.getUserMedia || typeof WebAssembly !== "object") {
     setVoiceUI("err", "TinyASR requires a modern browser with microphone access");
     return;
@@ -2805,6 +2938,7 @@ async function startTinyAsrWasm() {
     const initialPack = resolveTinyPack(autoMode ? (navigator.language || "en") : $("voiceLang").value);
     await ensureTinyWorker();
     await ensureTinyModel(initialPack);
+    updateVoiceHint();
     if (autoMode) ensureTinyLid(); // warm up tinylid in parallel (non-blocking)
 
     mediaStream = await navigator.mediaDevices.getUserMedia({
@@ -2824,7 +2958,12 @@ async function startTinyAsrWasm() {
     tinyCommittedWords = [];
     tinyOpenWords = [];
     tinyTailWords = [];
-    voicePromptBuf = "";
+    if (!resume) {
+      voiceDraftBase = "";
+      voicePromptBuf = "";
+    } else {
+      voicePromptBuf = voiceDraftBase;
+    }
     tinySessionChunks = [];
     tinySessionSamples = 0;
     tinySessionFile = initialPack.file;
@@ -2851,13 +2990,14 @@ async function startTinyAsrWasm() {
     src.connect(audioNode);
     audioNode.connect(audioCtx.destination);
     voiceActive = true;
-    setVoiceUI("listen", `TinyASR listening · ${initialPack.code}${autoMode ? " (auto)" : ""}...`);
+    voicePaused = false;
+    setVoiceUI("listen", `Listening · ${initialPack.code}${autoMode ? " (auto)" : ""}...`, voiceDraftBase);
   } catch (err) {
     releaseAudioCapture();
     setVoiceProgress(null);
     logError("voice", "tinyasr-start", err);
     const denied = err?.name === "NotAllowedError" || err?.name === "PermissionDeniedError";
-    setVoiceUI("err", denied ? "Allow microphone permission in browser settings" : (err?.message || "Could not start TinyASR"));
+    setVoiceUI("err", denied ? "Allow microphone permission in browser settings" : (err?.message || "Could not start TinyASR"), voiceDraftBase);
   } finally {
     voiceBusy = false;
   }
@@ -2928,7 +3068,7 @@ async function sendToTinyAsrServer(wavBlob) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
     if (data.text) {
-      if (voicePromptEnabled) {
+      if (shouldAutoConvert()) {
         await generateEnglishPrompt(data.text);
       } else {
         insertTranscript(data.text);
@@ -2948,13 +3088,13 @@ async function sendToTinyAsrServer(wavBlob) {
   }
 }
 
-async function startTinyAsrServerRecording() {
+async function startTinyAsrServerRecording(resume = false) {
   if (!navigator.mediaDevices?.getUserMedia) {
     setVoiceUI("err", "Microphone is not supported in this browser");
     return;
   }
   try {
-    audioChunks = [];
+    if (!resume) audioChunks = [];
     mediaStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     const Ctx = window.AudioContext || window.webkitAudioContext;
     audioCtx = new Ctx();
@@ -2968,7 +3108,8 @@ async function startTinyAsrServerRecording() {
     src.connect(audioNode);
     audioNode.connect(audioCtx.destination);
     voiceActive = true;
-    setVoiceUI("listen", "Recording for TinyASR server (max 60s)...");
+    voicePaused = false;
+    setVoiceUI("listen", resume ? "Recording resumed (server)..." : "Recording for TinyASR server...");
     voiceRecTimer = setTimeout(() => { if (voiceActive) stopVoice(); }, 60000);
   } catch (err) {
     releaseAudioCapture();
@@ -2977,9 +3118,9 @@ async function startTinyAsrServerRecording() {
   }
 }
 
-function startBrowserSpeech() {
+function startBrowserSpeech(resume = false) {
   if (!SpeechRec) {
-    setVoiceUI("err", "Browser speech unavailable — switch to TinyASR (On-Device)");
+    setVoiceUI("err", "Browser mic unavailable — switch to TinyASR (Auto)");
     return;
   }
   const rec = new SpeechRec();
@@ -2989,11 +3130,17 @@ function startBrowserSpeech() {
   rec.maxAlternatives = 1;
   recognition = rec;
   voiceActive = true;
+  voicePaused = false;
   voiceWantListen = true;
-  voicePromptBuf = "";
+  if (!resume) {
+    voiceDraftBase = "";
+    voicePromptBuf = "";
+  } else {
+    voicePromptBuf = voiceDraftBase;
+  }
   let fatalError = false;
   const label = $("voiceLang").options[$("voiceLang").selectedIndex].text;
-  setVoiceUI("listen", voicePromptEnabled ? `Speak for EN prompt (${label})...` : `Listening (${label})...`);
+  setVoiceUI("listen", `Listening (${label})...`, voiceDraftBase);
 
   rec.onresult = ev => {
     let interim = "";
@@ -3006,7 +3153,7 @@ function startBrowserSpeech() {
         if (norm && !(norm === lastFinalNorm && now - lastFinalAt < 1200)) {
           lastFinalNorm = norm;
           lastFinalAt = now;
-          if (voicePromptEnabled) {
+          if (shouldAutoConvert()) {
             voicePromptBuf = (voicePromptBuf ? voicePromptBuf + " " : "") + text.trim();
           } else {
             insertTranscript(text);
@@ -3017,8 +3164,8 @@ function startBrowserSpeech() {
       }
     }
     if (voiceActive) {
-      const preview = voicePromptEnabled ? [voicePromptBuf, interim.trim()].filter(Boolean).join(" ") : interim.trim();
-      setVoiceUI("listen", voicePromptEnabled ? `Speak for EN prompt (${label})...` : `Listening (${label})...`, preview);
+      const preview = shouldAutoConvert() ? [voicePromptBuf, interim.trim()].filter(Boolean).join(" ") : interim.trim();
+      setVoiceUI("listen", `Listening (${label})...`, preview);
     }
   };
 
@@ -3030,11 +3177,11 @@ function startBrowserSpeech() {
     const msg = code === "not-allowed" || code === "service-not-allowed"
       ? "Allow microphone permission and try again"
       : code === "network"
-        ? "Speech network error — switch to TinyASR (On-Device)"
+        ? "Speech network error — switch to TinyASR (Auto)"
         : code === "language-not-supported"
           ? "Language not supported — choose another"
           : "Voice error — try again";
-    setVoiceUI("err", msg);
+    setVoiceUI("err", msg, voiceDraftBase);
   };
 
   rec.onend = () => {
@@ -3043,8 +3190,10 @@ function startBrowserSpeech() {
     }
     voiceActive = false;
     recognition = null;
-    if (!fatalError && $("voiceBar").dataset.state === "listen") {
-      setVoiceUI("idle", "Paused — tap Start to continue");
+    if (!fatalError && !voicePaused && $("voiceBar").dataset.state === "listen") {
+      voicePaused = true;
+      voiceDraftBase = currentDraftText();
+      setVoiceUI("paused", "Paused — tap Resume or Done", voiceDraftBase);
     }
   };
 
@@ -3054,34 +3203,89 @@ function startBrowserSpeech() {
     voiceActive = false;
     voiceWantListen = false;
     recognition = null;
-    setVoiceUI("err", "Could not start microphone — try again");
+    setVoiceUI("err", "Could not start microphone — try again", voiceDraftBase);
   }
 }
 
-function startVoice() {
+function startVoice(resume = false) {
   if (locked || mediaOpen || voiceBusy) return;
   if (active === GITHUB_SLOT && !ghRawMode) return toast("Switch to Script, Formula, or Notes to dictate");
   $("voiceBar").hidden = false;
   updateVoiceHint();
   const eng = currentVoiceEngine();
-  if (eng === "tinyasr-wasm") startTinyAsrWasm();
-  else if (eng === "tinyasr-server") startTinyAsrServerRecording();
-  else startBrowserSpeech();
+  if (eng === "tinyasr-wasm") startTinyAsrWasm(resume);
+  else if (eng === "tinyasr-server") startTinyAsrServerRecording(resume);
+  else startBrowserSpeech(resume);
+}
+
+function pauseVoice() {
+  if (!voiceActive) return;
+  voiceWantListen = false;
+  voicePaused = true;
+  pendingTinyPrompt = false;
+  clearTimeout(pendingTinyPromptTimer);
+  const eng = currentVoiceEngine();
+  if (recognition) {
+    const draft = currentDraftText();
+    voiceDraftBase = draft;
+    voicePromptBuf = draft;
+    const r = recognition;
+    recognition = null;
+    voiceActive = false;
+    try { r.stop(); } catch {}
+    setVoiceUI("paused", "Paused — tap Resume or Done", draft);
+    return;
+  }
+  if (mediaStream || audioCtx) {
+    voiceActive = false;
+    if (eng === "tinyasr-wasm") {
+      const draft = [voiceDraftBase, formatTinyWords([...tinyCommittedWords, ...tinyOpenWords, ...tinyTailWords])].filter(Boolean).join(" ").trim();
+      voiceDraftBase = draft;
+      voicePromptBuf = draft;
+      releaseAudioCapture();
+      if (tinyWorker) tinyWorker.postMessage({ type: "stop" });
+      setVoiceUI("paused", "Paused — tap Resume or Done", draft);
+    } else {
+      releaseAudioCapture();
+      setVoiceUI("paused", "Paused — tap Resume or Done", voiceDraftBase);
+    }
+  }
 }
 
 function stopVoice() {
   voiceWantListen = false;
+  const wasPaused = voicePaused;
+  voicePaused = false;
+  if (wasPaused && !voiceActive) {
+    const eng = currentVoiceEngine();
+    if (eng === "tinyasr-server" && audioChunks.length) {
+      const chunks = audioChunks.slice();
+      audioChunks = [];
+      sendToTinyAsrServer(encodeWav16k(chunks, audioSampleRate));
+      return;
+    }
+    const draft = currentDraftText();
+    if (shouldAutoConvert()) {
+      if (draft) generateEnglishPrompt(draft);
+      else setVoiceUI("idle", "No speech detected — try again");
+    } else {
+      voiceDraftBase = "";
+      voicePromptBuf = "";
+      setVoiceUI("ok", "Done — text saved");
+    }
+    return;
+  }
   if (recognition) {
     const r = recognition;
     recognition = null;
     voiceActive = false;
     try { r.stop(); } catch {}
-    if (voicePromptEnabled) {
-      const spoken = ($("voicePreview").textContent || voicePromptBuf).trim();
+    if (shouldAutoConvert()) {
+      const spoken = currentDraftText();
       if (spoken) generateEnglishPrompt(spoken);
       else if ($("voiceBar").dataset.state === "listen") setVoiceUI("idle", "No speech detected — try again");
     } else if ($("voiceBar").dataset.state === "listen") {
-      setVoiceUI("ok", "Stopped — text saved");
+      setVoiceUI("ok", "Done — text saved");
     }
     return;
   }
@@ -3094,26 +3298,25 @@ function stopVoice() {
     voiceActive = false;
     releaseAudioCapture();
     if (eng === "tinyasr-wasm" && tinyWorker && wasActive) {
-      if (voicePromptEnabled) {
+      if (shouldAutoConvert()) {
         pendingTinyPrompt = true;
         clearTimeout(pendingTinyPromptTimer);
         setVoiceUI("busy", "Finishing speech...");
-        // Safety fallback in case worker doesn't emit "stopped" promptly.
         pendingTinyPromptTimer = setTimeout(() => {
           if (!pendingTinyPrompt) return;
           pendingTinyPrompt = false;
-          const raw = (voicePromptBuf || formatTinyWords([...tinyCommittedWords, ...tinyOpenWords, ...tinyTailWords])).trim();
+          const raw = (voicePromptBuf || [voiceDraftBase, formatTinyWords([...tinyCommittedWords, ...tinyOpenWords, ...tinyTailWords])].filter(Boolean).join(" ")).trim();
           if (raw) generateEnglishPrompt(raw);
           else setVoiceUI("idle", "No speech detected — try again");
         }, 1200);
       } else {
-        setVoiceUI("ok", "Stopped — text saved");
+        setVoiceUI("ok", "Done — text saved");
       }
       tinyWorker.postMessage({ type: "stop" });
     } else if (eng === "tinyasr-server" && wasActive && chunks.length) {
       sendToTinyAsrServer(encodeWav16k(chunks, rate));
     } else if ($("voiceBar").dataset.state === "listen") {
-      setVoiceUI("idle", "Ready to dictate");
+      setVoiceUI("idle", "Ready to speak");
     }
   }
 }
@@ -3121,16 +3324,35 @@ function stopVoice() {
 function toggleVoiceFromButton() {
   if (locked || mediaOpen || voiceBusy) return;
   if (active === GITHUB_SLOT && !ghRawMode) return toast("Switch to Script, Formula, or Notes to dictate");
-  if (voiceActive) stopVoice();
-  else startVoice();
+  if (voiceActive) pauseVoice();
+  else if (voicePaused) startVoice(true);
+  else startVoice(false);
 }
 
 $("micBtn").onclick = toggleVoiceFromButton;
-$("voiceToggle").onclick = toggleVoiceFromButton;
+$("voicePause").onclick = () => {
+  if (locked || mediaOpen || voiceBusy) return;
+  if (voiceActive) pauseVoice();
+  else if (voicePaused) startVoice(true);
+};
+$("voiceToggle").onclick = () => {
+  if (locked || mediaOpen || voiceBusy) return;
+  if (active === GITHUB_SLOT && !ghRawMode) return toast("Switch to Script, Formula, or Notes to dictate");
+  if (voiceActive || voicePaused) stopVoice();
+  else startVoice(false);
+};
+$("voiceClearDraft").onclick = () => {
+  if (voiceActive || voiceBusy) return;
+  voiceDraftBase = "";
+  voicePromptBuf = "";
+  voicePaused = false;
+  audioChunks = [];
+  setVoiceUI("idle", "Ready to speak");
+};
 $("voiceMakePrompt").onclick = () => {
   if (locked || mediaOpen || voiceBusy) return;
-  if (voiceActive) { stopVoice(); return; }
-  const previewRaw = (voicePromptBuf || $("voicePreview").textContent || "").trim();
+  if (voiceActive || voicePaused) { stopVoice(); return; }
+  const previewRaw = currentDraftText();
   const selStart = Number.isInteger(editor.selectionStart) ? editor.selectionStart : 0;
   const selEnd = Number.isInteger(editor.selectionEnd) ? editor.selectionEnd : 0;
   if (previewRaw) {
@@ -3144,7 +3366,12 @@ $("voiceMakePrompt").onclick = () => {
     setVoiceUI("idle", "Speak or type text first");
   }
 };
-$("voiceClose").onclick = () => { pendingTinyPrompt = false; clearTimeout(pendingTinyPromptTimer); stopVoice(); $("voiceBar").hidden = true; };
+$("voiceClose").onclick = () => {
+  pendingTinyPrompt = false;
+  clearTimeout(pendingTinyPromptTimer);
+  if (voiceActive) pauseVoice();
+  $("voiceBar").hidden = true;
+};
 
 async function bootSession() {
   try {

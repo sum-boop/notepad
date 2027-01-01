@@ -57,11 +57,60 @@ function getTinyAsrEndpoint() {
 }
 
 const PROMPT_STYLES = {
-  detailed: "Write a clear, well-structured, detailed English AI prompt with Role/Goal, key requirements, constraints, and expected output format when helpful.",
-  concise: "Write a short, punchy, crystal-clear English AI prompt in 1 to 3 sentences with zero fluff.",
-  coding: "Write a crisp English software-engineering prompt specifying the goal, expected behavior, edge cases, constraints, and deliverables so a coding assistant can execute it accurately.",
-  image: "Write a vivid, specific English image/video generation prompt describing subject, composition, lighting, mood, visual style, and camera/framing details (no buzzword spam).",
-  chat: "Write a clear, natural English message/email/instruction prompt ready to send or paste directly, preserving the speaker's exact intent and tone."
+  detailed: "Write a clear, well-structured, detailed AI prompt with Goal, key requirements, constraints, and expected output format when helpful.",
+  concise: "Write a short, punchy, crystal-clear AI prompt or message in 1 to 3 sentences with zero fluff.",
+  coding: "Write a crisp software-engineering prompt specifying the goal, expected behavior, edge cases, constraints, and deliverables so a coding assistant can execute it accurately. If the user explicitly asked for code directly, output clean ready-to-use code.",
+  image: "Write a vivid, specific image/video generation prompt describing subject, composition, lighting, mood, visual style, and camera/framing details (no buzzword spam).",
+  chat: "Write a clear, natural message/WhatsApp/DM ready to send directly, preserving the speaker's exact intent and tone."
+};
+
+const FORMAT_ALIASES = {
+  plain: "plain",
+  prompt: "prompt",
+  detailed: "prompt",
+  short: "short",
+  concise: "short",
+  email: "email",
+  code: "code",
+  coding: "code",
+  image: "image",
+  message: "message",
+  chat: "message"
+};
+
+const OUTPUT_FORMATS = {
+  plain: "Clean up speech-recognition typos, filler words, and punctuation so it reads naturally and accurately without adding extra ideas or instructions.",
+  prompt: PROMPT_STYLES.detailed,
+  short: PROMPT_STYLES.concise,
+  email: "Write a polished, ready-to-send email with a crisp Subject line, natural greeting, clear concise body, and polite closing sign-off.",
+  code: PROMPT_STYLES.coding,
+  image: PROMPT_STYLES.image,
+  message: PROMPT_STYLES.chat
+};
+
+const TARGET_LANGS = {
+  same: "the same language and script as the speaker's input",
+  en: "English",
+  hi: "Hindi (Devanagari script)",
+  hinglish: "Hinglish (natural Hindi written in Roman/English letters)",
+  mr: "Marathi (Devanagari script)",
+  bn: "Bengali",
+  ta: "Tamil",
+  te: "Telugu",
+  gu: "Gujarati",
+  ur: "Urdu",
+  es: "Spanish",
+  fr: "French",
+  de: "German",
+  ar: "Arabic",
+  ru: "Russian",
+  pt: "Portuguese",
+  ja: "Japanese",
+  ko: "Korean",
+  zh: "Simplified Chinese",
+  tr: "Turkish",
+  id: "Indonesian",
+  it: "Italian"
 };
 
 let cachedGemini = { key: "", client: null };
@@ -491,8 +540,13 @@ export function createApp() {
     if (rawText.length > PROMPT_MAX_CHARS) {
       return sendJson(req, res, 400, { error: `Text is too long (max ${PROMPT_MAX_CHARS} characters).` });
     }
-    const rawStyle = typeof req.body?.style === "string" ? req.body.style.trim().toLowerCase() : "detailed";
-    const style = Object.hasOwn(PROMPT_STYLES, rawStyle) ? rawStyle : "detailed";
+    const rawFormat = typeof req.body?.format === "string" ? req.body.format.trim().toLowerCase() : "";
+    const rawStyle = typeof req.body?.style === "string" ? req.body.style.trim().toLowerCase() : "";
+    const format = FORMAT_ALIASES[rawFormat] || FORMAT_ALIASES[rawStyle] || "prompt";
+    const style = Object.hasOwn(PROMPT_STYLES, rawStyle) ? rawStyle : (format === "short" ? "concise" : format === "code" ? "coding" : format === "message" ? "chat" : format === "image" ? "image" : "detailed");
+    const rawTarget = typeof req.body?.targetLang === "string" ? req.body.targetLang.trim().toLowerCase() : "en";
+    const targetLang = Object.hasOwn(TARGET_LANGS, rawTarget) ? rawTarget : "en";
+    const targetDesc = TARGET_LANGS[targetLang];
 
     const ai = getGeminiClient();
     if (!ai) {
@@ -500,11 +554,11 @@ export function createApp() {
     }
 
     const systemInstruction = [
-      "You are an expert multilingual prompt engineer.",
-      "The user may speak or write in Hindi, Hinglish, Marathi, Urdu, Spanish, Arabic, English, or any mixed language, often with voice-recognition typos or filler words.",
-      "Understand the exact intent and transform it into ONE polished, ready-to-use ENGLISH prompt.",
-      PROMPT_STYLES[style],
-      "Output ONLY the final English prompt itself — no greeting, no explanation, no quotes, and no markdown label like 'Prompt:'."
+      "You are an expert multilingual speech-to-text editor, translator, and prompt engineer.",
+      "The user may speak or write in Hindi, Hinglish, Marathi, Urdu, Bengali, Tamil, Telugu, Gujarati, Spanish, Arabic, English, or any mixed language, often with voice-recognition typos or filler words.",
+      `Understand the exact intent and write the final output strictly in ${targetDesc}.`,
+      OUTPUT_FORMATS[format],
+      "Output ONLY the final ready-to-use text itself — no intro, no meta-commentary, no surrounding quotes, and no label like 'Prompt:' or 'Output:'."
     ].join(" ");
 
     let timer = 0;
@@ -526,9 +580,9 @@ export function createApp() {
       const interaction = await Promise.race([work, timeoutPromise]);
       const prompt = (interaction?.output_text || "").trim();
       if (!prompt) {
-        return sendJson(req, res, 502, { error: "Could not generate a prompt. Try again." });
+        return sendJson(req, res, 502, { error: "Could not convert text. Try again." });
       }
-      return sendJson(req, res, 200, { prompt, style });
+      return sendJson(req, res, 200, { prompt, style, format, targetLang });
     } catch (err) {
       const status = err?.status || err?.statusCode || 0;
       const timedOut = err?.name === "AbortError";

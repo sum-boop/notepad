@@ -274,7 +274,7 @@ describe("SyncPad server production checks", () => {
       const noKey = await fetch(`${baseUrl}/api/prompt`, {
         method: "POST",
         headers: apiHeaders({ Cookie: cookie }),
-        body: JSON.stringify({ text: "ek dashboard banao jisme expenses track hon", style: "coding" })
+        body: JSON.stringify({ text: "ek dashboard banao jisme expenses track hon", format: "email", targetLang: "hi" })
       });
       assert.equal(noKey.status, 503);
       const body = await noKey.json();
@@ -290,6 +290,11 @@ describe("SyncPad server production checks", () => {
     assert.ok(html.includes('href="/apple-touch-icon.png"'), "HTML must link apple-touch-icon");
     assert.ok(html.includes('id="installBtn"'), "HTML must include in-app install button");
     assert.ok(html.includes('serviceWorker.register("/sw.js"'), "HTML must register service worker");
+    assert.ok(html.includes('id="voiceTargetLang"'), "HTML must include output language selector");
+    assert.ok(html.includes('id="voiceFormats"'), "HTML must include output format chips");
+    assert.ok(html.includes('id="voicePause"'), "HTML must include Pause/Resume button");
+    assert.ok(html.includes('data-format="email"'), "HTML must include Email format chip");
+    assert.ok(html.includes('data-format="code"'), "HTML must include Code format chip");
 
     const mRes = await fetch(`${baseUrl}/manifest.webmanifest`);
     assert.equal(mRes.status, 200);
